@@ -47,7 +47,7 @@
     if (thumbCanvas) { const blob = await F.toBlob(thumbCanvas, 'image/webp', .9).catch(() => F.toBlob(thumbCanvas)); await DB.put('thumbs', { id: page.id, blob }); F.emit('thumb', page.id); }
   };
   F.clonePage = async (page, bookId) => {
-    const p = structuredClone(page); p.id = U.uid(); p.bookId = bookId || page.bookId; p.updated = Date.now(); await DB.put('pages', p);
+    const p = structuredClone(page); p.id = U.uid(); p.bookId = bookId || page.bookId; p.updated = Date.now(); delete p.hold; await DB.put('pages', p);
     const t = await DB.get('thumbs', page.id); if (t) await DB.put('thumbs', { id: p.id, blob: t.blob }); return p;
   };
   F.dropPage = async id => { await DB.del('pages', id); await DB.del('thumbs', id); };

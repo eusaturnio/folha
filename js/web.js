@@ -24,7 +24,7 @@
       last = now();
     } finally { going = false; }
   };
-  if (!inClaude) addEventListener('popstate', e => { if (held && e.state?.base) return shield(); if (skip) { skip = false; return; } document.querySelector('#search')?.remove(); L.closeSheet(); L.closeCtx?.(); F.tray.closeSheet(); F.tray.closePop(); W.goto(location.hash); });
+  if (!inClaude) addEventListener('popstate', e => { if (held && e.state?.base) { shield(); if (A.held()) A.exit(); return; } if (skip) { skip = false; return; } if (A.held()) { history.pushState({ d: 2 }, '', now()); A.exit(); return; } document.querySelector('#search')?.remove(); L.closeSheet(); L.closeCtx?.(); F.tray.closeSheet(); F.tray.closePop(); W.goto(location.hash); });
 
   /* ---------- toque: deslizar da borda não volta página ----------
      iPhone e iPad: o gesto é cancelado no primeiro toque junto à borda. Android: o gesto é do sistema e a página não consegue
