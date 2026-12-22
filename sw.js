@@ -1,5 +1,5 @@
 /* Folha — funcionamento sem internet: tudo o que o aplicativo usa fica guardado na primeira visita. */
-const V = 'folha-7', FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'vendor/three.min.js', 'vendor/grotesk.woff2', 'vendor/inter.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...['util', 'store', 'papers', 'covers', 'brushes', 'render', 'scene', 'theme', 'tray', 'editor', 'library', 'demo', 'main', 'web'].map(f => `js/${f}.js`)];
+const V = 'folha-8', FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'vendor/three.min.js', 'vendor/grotesk.woff2', 'vendor/inter.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...['util', 'store', 'papers', 'covers', 'brushes', 'render', 'scene', 'theme', 'tray', 'editor', 'library', 'demo', 'main', 'web'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('folha-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'agora') self.skipWaiting(); });

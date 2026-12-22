@@ -96,7 +96,7 @@
   /* ---------- início ---------- */
   (async () => {
     gl = $('#gl'); await DB.open(); try { await Promise.all([document.fonts.load('700 40px Grotesk'), document.fonts.load('600 16px Inter')]); } catch (e) { }
-    const ok = S.init(gl); await F.theme.init(); L.mount($('#ui')); E.mount($('#ed')); mountEd($('#ed')); await T.load(); T.mount($('#ed')); L.gridInput($('#grid')); sceneInput();
+    const ok = S.init(gl); await F.theme.init(); L.mount($('#ui')); E.mount($('#ed')); mountEd($('#ed')); await T.load(); T.mount($('#ed')); E.loadClip().catch(() => { }); L.gridInput($('#grid')); sceneInput();
     L.templates = await DB.kv('templates') || []; for (const t of L.templates) if (t.paper.img) await F.bitmap(t.paper.img); L.base = await DB.kv('ordem') === 'nome' ? 'nome' : 'manual'; L.sort = L.base; S.view = await DB.kv('vista') || 'row';
     L.books = (await DB.all('books')).sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0)); if (!L.books.length && !(await DB.kv('visto'))) { $('#load').textContent = 'Preparando seus cadernos…'; await F.wait(30); try { L.books = await F.demo(); await DB.kv('visto', 1); } catch (e) { console.error(e); L.books = await DB.all('books'); } }
     for (const b of L.books) { if (b.cover.img) await F.bitmap(b.cover.img); if (b.paper.img) await F.bitmap(b.paper.img); }

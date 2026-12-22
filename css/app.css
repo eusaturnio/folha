@@ -121,3 +121,4 @@ claude-share{--claude-color:currentColor;--claude-background:transparent;--claud
 .held .side{opacity:.16}.held #el>.gl:first-child .ib{position:relative}.held #el>.gl:first-child .ib::after{content:"";position:absolute;right:1px;top:1px;width:19px;height:19px;border-radius:50%;box-shadow:0 0 0 1.5px #fff;background:#1c1c1e url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"><path d="M8 11V8a4 4 0 018 0v3M6 11h12v8H6z"/></svg>') center/13px no-repeat}
 @media(max-width:699px){.sz{gap:5px}.sz>.ib{width:42px}.frh{padding:0 6px 0 4px}}
 .toast{width:max-content}@media(max-width:699px){.sz>.ib{height:42px}}
+.pst{display:flex;align-items:center;gap:7px;height:40px;padding:0 15px 0 12px;border-radius:20px;background:var(--fill);color:var(--tint);font-weight:640;flex:none}.pst:hover{background:var(--fill2)}

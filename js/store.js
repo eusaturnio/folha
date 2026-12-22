@@ -56,6 +56,7 @@
   F.sweep = async () => {
     const used = new Set(); for (const p of await DB.all('pages')) F.blobIds(p).forEach(b => used.add(b));
     for (const b of await DB.all('books')) { if (b.cover.img) used.add(b.cover.img); if (b.paper.img) used.add(b.paper.img); }
+    for (const it of (await DB.kv('copiado'))?.l || []) if (it.blob) used.add(it.blob);
     for (const t of await DB.kv('templates') || []) if (t.paper.img) used.add(t.paper.img);
     for (const b of await DB.all('blobs')) if (!used.has(b.id)) await DB.del('blobs', b.id);
   };
