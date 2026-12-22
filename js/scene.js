@@ -231,6 +231,6 @@
     R.outputColorSpace = T.LinearSRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; sc = new T.Scene(); cam = new T.PerspectiveCamera(FOV, 1, 1, 120); geoms();
     sun = new T.DirectionalLight(0xffffff, 1); sun.position.set(-.7, 1.7, 11); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 7, bottom: -7, near: 1, far: 30 }); sun.shadow.bias = -.002; sun.shadow.radius = 4; sc.add(sun);
     wallMat = new T.ShadowMaterial({ color: 0x120e2c, opacity: .34 }); const w = new T.Mesh(new T.PlaneGeometry(80, 60), wallMat); w.position.z = -1.12; w.receiveShadow = true; sc.add(w); S.wall = w; shelf = new T.Mesh(new T.BoxGeometry(70, .16, 2.7), bookMat(plain(90, 80, 100), 0)); shelf.castShadow = true; shelf.position.set(0, -9, -.2); sc.add(shelf); S.shelfY = -6;
-    S.resize(); addEventListener('resize', S.resize); canvas.addEventListener('webglcontextrestored', () => { S.dirty = true; }); return true;
+    S.resize(); addEventListener('resize', S.resize); F.on('screen', S.resize); canvas.addEventListener('webglcontextrestored', () => { S.dirty = true; }); return true;
   };
 })();

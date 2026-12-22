@@ -47,13 +47,13 @@
   };
 
   /* ---------- montagem: barra de vidro com seis instrumentos, cores e ajustes rápidos ---------- */
-  let root, dock, slots, wells, bar, more, pop, sheet = null; const small = () => innerWidth < 700, FIX = 'borracha';
+  let root, dock, slots, wells, bar, more, pop, sheet = null; const small = () => F.scr().small, land = () => F.scr().land, FIX = 'borracha';
   T.favs = ['tinteiro', 'grafite', 'marcador', 'aquarela', 'pintura', FIX]; T.lru = []; T.bar = null; T.kinds = [['Lápis', ['grafite', 'cor', 'cera']], ['Canetas', ['esfero', 'fina', 'tinteiro', 'caligrafia', 'marcador', 'marcatexto']], ['Pincéis', ['pincel', 'aquarela', 'pintura']], ['Outros', ['texto', 'mao', 'borracha', 'mistura', 'balde', 'formas', 'tesoura', 'regua', 'imagem', 'papel']]];
   const art = (id, w) => { const wide = id === 'imagem' || id === 'papel', vb = wide ? 68 : 48; return `<svg viewBox="0 0 ${vb} 130" width="${w}" height="${w * 130 / vb}" aria-hidden="true">${ART[id]}</svg>`; };
   T.mount = parent => {
     if (T.bar == null) T.bar = !small(); bar = el('div', { class: 'gl sz' }); wells = el('div', { class: 'wells', role: 'group', 'aria-label': 'Cores' }); slots = el('div', { class: 'slots' }); more = F.btn('plus', 'Todos os instrumentos', () => T.sheet());
     root = el('div', { id: 'tray', role: 'toolbar', 'aria-label': 'Instrumentos' }, bar, dock = el('div', { class: 'gl dock' }, slots, more)); parent.append(root, el('button', { id: 'trayup', type: 'button', 'aria-label': 'Mostrar instrumentos', onclick: () => T.toggle(true) }, el('span')));
-    const fit = () => { const s = small(); if (s && wells.parentNode !== root) { root.insertBefore(wells, dock); wells.classList.add('gl'); } else if (!s && wells.parentNode !== dock) { wells.classList.remove('gl'); dock.append(wells); } T.paint(); }; addEventListener('resize', fit); fit();
+    const fit = () => { const s = small() || land(); if (s && wells.parentNode !== root) { root.insertBefore(wells, dock); wells.classList.add('gl'); } else if (!s && wells.parentNode !== dock) { wells.classList.remove('gl'); dock.append(wells); } T.paint(); }; F.on('screen', () => { T.closePop(); T.closeSheet(); fit(); }); fit();
   };
   T.toggle = on => { on ??= document.body.classList.contains('notray'); document.body.classList.toggle('notray', !on); T.closePop(); F.emit('tray', on); };
 
@@ -74,10 +74,10 @@
   T.use = c => { if (T.tool === 'marcatexto') { cfg('marcatexto').c = c; } else { if (c !== T.color) T.prev = T.color; T.color = c; } T.recents = [c, ...T.recents.filter(x => x !== c)].slice(0, 14); save(); T.paint(); if (!T.drawing() && !['balde', 'formas', 'texto'].includes(T.tool) && !F.edit?.sel) T.pick(T.last && B.all[T.last] ? T.last : 'tinteiro'); F.emit('color', c); };
   const bubble = (b, id) => { let u = $('.bub'); if (!u) document.body.append(u = el('div', { class: 'bub' }, el('i'))); const r = b.getBoundingClientRect(), s = Math.max(2, cfg(id).size * (F.edit?.v?.s || 1)); u.style.left = r.left + r.width / 2 + 'px'; u.style.bottom = innerHeight - r.top + 20 + 'px'; u.firstChild.style.cssText = `width:${s}px;height:${s}px;background:${B.all[id] ? T.colorOf(id) : '#fff'}`; };
   let drawn = ''; T.paint = () => {
-    if (!root) return; root.style.setProperty('--k', T.color); root.style.setProperty('--k2', T.prev); const key = T.favs.join() + small();
-    if (key !== drawn) { drawn = key; slots.replaceChildren(...T.favs.map(id => { const b = el('button', { type: 'button', class: 'ts', 'data-t': id, 'aria-label': tools[id].nome, title: tools[id].nome, html: art(id, small() ? 44 : 54) }); bindTool(b, id); return b; })); }
+    if (!root) return; root.style.setProperty('--k', T.color); root.style.setProperty('--k2', T.prev); const key = T.favs.join() + small() + land();
+    if (key !== drawn) { drawn = key; slots.replaceChildren(...T.favs.map(id => { const b = el('button', { type: 'button', class: 'ts', 'data-t': id, 'aria-label': tools[id].nome, title: tools[id].nome, html: art(id, land() ? 40 : small() ? 44 : 54) }); bindTool(b, id); return b; })); }
     for (const b of slots.children) { const on = b.dataset.t === T.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (b.dataset.t === 'marcatexto') b.style.setProperty('--k', T.colorOf('marcatexto')); }
-    const p = T.pals[T.pal] || T.pals[0], cur = T.colorOf(T.tool), n = innerWidth > 1180 ? 7 : innerWidth > 960 ? 5 : innerWidth > 820 ? 3 : small() ? 6 : 1;
+    const p = T.pals[T.pal] || T.pals[0], cur = T.colorOf(T.tool), n = land() ? 8 : innerWidth > 1180 ? 7 : innerWidth > 960 ? 5 : innerWidth > 820 ? 3 : small() ? 6 : 1;
     wells.replaceChildren(...(p?.c || []).slice(0, n).map(c => el('button', { type: 'button', class: 'cw' + (c === cur ? ' on' : ''), style: `--c:${c}`, 'aria-label': 'Cor ' + c, title: c, onclick: () => T.use(c) })), el('button', { type: 'button', class: 'cw rbw', id: 'orb', 'data-keep': '', 'aria-label': 'Mais cores e paletas', title: 'Mais cores e paletas', style: `--c:${cur}`, onclick: e => T.colors(e.currentTarget) })); drawBar();
   };
   /* formato da seleção: à mão livre ou deslizando um retângulo (vale para a tesoura e para a mão livre) */
@@ -90,6 +90,7 @@
     if (modes) kids.push(T.chips(d.pontas, c.tip, i => { c.tip = i; save(); F.emit('tool'); drawBar(); })); if (id === 'tesoura') kids.push(area());
     if (d.tam && !(id === 'borracha' && c.tip === 2)) { const [a, z] = d.tam, m = d.tam[2], ps = [clamp(m * .42, a, z), clamp(m * .7, a, z), m, clamp(m * 1.9, a, z)].map(U.r2), near = ps.reduce((q, v, i) => Math.abs(Math.log(v / c.size)) < Math.abs(Math.log(ps[q] / c.size)) ? i : q, 0); if (id === 'texto') kids.push(fontBtn(c)); kids.push(el('div', { class: 'dots', role: 'group', 'aria-label': id === 'texto' ? 'Tamanho' : 'Espessura' }, ps.map((v, i) => el('button', { type: 'button', class: i === near ? 'on' : '', 'aria-label': 'Espessura ' + v, 'aria-pressed': i === near, title: 'Espessura ' + String(v).replace('.', ','), onclick: () => { c.size = v; save(); F.emit('tool'); drawBar(); } }, el('i', { style: `width:${[6, 10, 15, 21][i]}px;height:${[6, 10, 15, 21][i]}px` }))))); }
     if (B.all[id] || id === 'formas' && !small()) { const r = el('input', { type: 'range', min: '.05', max: '1', step: '.01', class: 'op', 'aria-label': 'Opacidade', title: 'Opacidade' }); r.value = c.op; r.oninput = () => { c.op = +r.value; }; r.onchange = () => { save(); F.emit('tool'); }; r.style.setProperty('--k', T.colorOf(id)); kids.push(r); }
+    if (land() && B.all[id] && d.pontas) kids.push(T.chips(d.pontas, c.tip, i => { c.tip = i; save(); F.emit('tool'); drawBar(); }));
     if (d.suave) { const b = F.btn('calm', c.sm ? 'Escrita suave ligada' : 'Escrita suave', () => { c.sm = !c.sm; save(); F.emit('tool'); drawBar(); F.toast(c.sm ? 'Escrita suave ligada.' : 'Escrita suave desligada.'); }, c.sm ? 'act' : ''); b.setAttribute('aria-pressed', !!c.sm); kids.push(b); }
     if (id !== 'tesoura' && id !== 'texto') kids.push(F.btn('tune', 'Todos os ajustes', e => { const b = e.currentTarget; pop?.dataset.k === id ? T.closePop() : T.props(id, b); })); const last = kids[kids.length - 1]; last.dataset && (last.dataset.keep = ''); bar.replaceChildren(...kids);
   };
@@ -112,7 +113,7 @@
   /* ---------- balão contextual ---------- */
   T.closePop = () => { if (!pop) return; const p = pop; pop = null; p.classList.remove('in'); setTimeout(() => p.remove(), 160); };
   T.openPop = (key, anchor, ...body) => {
-    T.closePop(); pop = el('div', { class: 'pop' + (/cores|papel/.test(key) ? ' wide' : /^(vm|ex|mm|pm|sm|hm)$/.test(key) ? ' mn' : ''), 'data-k': key, role: 'dialog' }, ...body); document.body.append(pop); const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, x = clamp(r.left + r.width / 2 - w / 2, 10, innerWidth - w - 10); pop.style.left = x + 'px'; if (r.top > innerHeight / 2) { pop.style.bottom = innerHeight - r.top + 12 + 'px'; pop.style.maxHeight = r.top - 24 + 'px'; pop.style.transformOrigin = `${r.left + r.width / 2 - x}px 100%`; } else { pop.style.top = r.bottom + 10 + 'px'; pop.style.maxHeight = innerHeight - r.bottom - 24 + 'px'; pop.style.transformOrigin = `${r.left + r.width / 2 - x}px 0`; } requestAnimationFrame(() => pop?.classList.add('in')); return pop;
+    T.closePop(); pop = el('div', { class: 'pop' + (/cores|papel/.test(key) ? ' wide' : /^(vm|ex|mm|pm|sm|hm|lm|lp)$/.test(key) ? ' mn' : ''), 'data-k': key, role: 'dialog' }, ...body); document.body.append(pop); const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, x = clamp(r.left + r.width / 2 - w / 2, 10, innerWidth - w - 10); pop.style.left = x + 'px'; if (r.top > innerHeight / 2) { pop.style.bottom = innerHeight - r.top + 12 + 'px'; pop.style.maxHeight = r.top - 24 + 'px'; pop.style.transformOrigin = `${r.left + r.width / 2 - x}px 100%`; } else { pop.style.top = r.bottom + 10 + 'px'; pop.style.maxHeight = innerHeight - r.bottom - 24 + 'px'; pop.style.transformOrigin = `${r.left + r.width / 2 - x}px 0`; } requestAnimationFrame(() => pop?.classList.add('in')); return pop;
   };
   addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !e.target.closest?.('[data-keep]')) T.closePop(); }, true);
 
