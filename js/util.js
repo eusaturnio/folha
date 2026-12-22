@@ -123,8 +123,8 @@
   /* ---------- formato da tela ----------
      `land`: celular deitado (pouca altura), com instrumentos nas laterais. O tamanho informado logo após o giro costuma estar errado no
      iPhone, por isso é conferido mais de uma vez; o teclado aberto não conta como mudança de tela */
-  F.scr = () => { const w = innerWidth, h = innerHeight, land = h < 520 && w > h; return { w, h, land, small: w < 700 && !land }; };
-  let sw = 0, sh = 0; const screen = () => { const s = F.scr(), a = document.activeElement; if (s.w === sw && (s.h === sh || (a && (/INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'range' || a.isContentEditable)))) return; const first = !sw; sw = s.w; sh = s.h; document.body.classList.toggle('land', s.land); document.body.classList.toggle('small', s.small); scrollTo(0, 0); if (!first) F.emit('screen', s); };
+  F.scr = () => { const w = innerWidth, h = innerHeight, land = h < 520 && w > h; return { w, h, land, small: w < 700 && !land, wide: w >= 900 && !land }; };
+  let sw = 0, sh = 0; const screen = () => { const s = F.scr(), a = document.activeElement; if (s.w === sw && (s.h === sh || (a && (/INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'range' || a.isContentEditable)))) return; const first = !sw; sw = s.w; sh = s.h; document.body.classList.toggle('land', s.land); document.body.classList.toggle('small', s.small); document.body.classList.toggle('wide', s.wide); scrollTo(0, 0); if (!first) F.emit('screen', s); };
   const again = () => { for (const t of [90, 350, 800]) setTimeout(screen, t); }; addEventListener('resize', again); addEventListener('orientationchange', again); window.visualViewport?.addEventListener('resize', again); addEventListener('focusout', again); screen();
 
   /* pergunta curta com um campo; fica no alto para o teclado não cobrir */

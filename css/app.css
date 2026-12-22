@@ -159,3 +159,9 @@ claude-share{--claude-color:currentColor;--claude-background:transparent;--claud
 .land #tray .sz input.op{width:92px!important}.land #lays .lh{gap:0;padding:2px 6px 0 14px}.land #lays .lh .ib{width:32px;height:38px}
 .land:is([data-mode=library],[data-mode=book]) #head{left:28px;top:74px;bottom:auto;translate:none;justify-items:start;text-align:left;max-width:min(230px,30vw)}.land:is([data-mode=library],[data-mode=book]) #title{font-size:19px;line-height:1.15;white-space:normal;max-width:100%;text-align:left}.land[data-mode=book] #head{left:14px;top:78px}
 .land #head .sr{padding-left:8px}.land[data-mode=book] #head :is(#sub,.sr){padding-left:4px}
+/* tela larga: barra baixa, com quase tudo à vista */
+.wide #tray{gap:8px}.wide .dock{height:58px;padding:0 10px;border-radius:22px;gap:2px}.wide .slots{gap:0}.wide .ts{width:var(--tw);height:50px;border-radius:13px}.wide .ts svg{top:4px}.wide .ts.sep{margin-left:10px}.wide .dock>.ib{width:40px;height:40px}
+.wide .dock .wells{padding-left:8px;margin-left:5px}.wide .wells .cw{width:32px;height:38px}.wide .wells .cw::before{width:23px;height:23px}.wide .wells .rbw::before{width:16px;height:16px;border-width:2.5px}.wide .wells .rbw::after{width:26px;height:26px}
+.wide .sz{height:46px;border-radius:19px;gap:10px;padding:0 4px 0 10px}.wide .sz .ib{width:38px;height:38px}.wide .dots button{width:34px;height:38px}.wide .sz .chips button{height:32px;padding:0 11px;font-size:13.5px}.wide .ars .ib{width:38px;height:38px}.wide .pst{height:36px}
+.wide #lays{bottom:84px}@media(max-height:959px){.wide #lays{bottom:138px}}
+.wide .ts[data-t=mao] svg{top:11px}.wide .ts[data-t=imagem] svg{top:9px}

@@ -3,6 +3,7 @@
   const F = window.Folha, U = F.u, C = F.col, B = F.brush, { el, $, ico } = F, { clamp } = U;
   const T = F.tray = { tool: 'tinteiro', color: '#1f2a44', prev: '#d9553f', recents: [], pal: 0, set: {}, press: true };
 
+  const DOCK = [['mao', 'grafite', 'cor', 'cera'], ['esfero', 'fina', 'tinteiro', 'caligrafia', 'marcador', 'marcatexto'], ['pincel', 'aquarela', 'pintura'], ['borracha', 'mistura'], ['balde', 'formas', 'texto', 'tesoura'], ['regua', 'imagem']];
   /* ---------- definição das ferramentas (instrumentos do motor + ferramentas de edição) ---------- */
   const tools = T.tools = { ...B.all,
     borracha: { nome: 'Borracha', tam: [6, 220, 46], def: { op: 1, int: .7 }, pontas: ['Precisa', 'Macia', 'Traço inteiro'] },
@@ -13,7 +14,7 @@
   };
   T.order = ['borracha', ...B.order, 'mistura', 'balde', 'formas', 'texto', 'tesoura', 'regua', 'cores', 'imagem', 'papel'];
   const cfg = T.cfg = id => T.set[id] ||= { size: tools[id].tam?.[2], tip: 0, ...tools[id].def };
-  T.cur = () => ({ id: T.tool, d: tools[T.tool], ...cfg(T.tool), c: T.colorOf(T.tool) });
+  T.cur = () => ({ id: T.tool, d: tools[T.tool], ...cfg(T.tool), op: 1, c: T.colorOf(T.tool) });   // a transparência fica só nas camadas
   T.colorOf = id => id === 'marcatexto' ? (cfg(id).c || B.all.marcatexto.cor) : T.color;
   T.drawing = () => !!B.all[T.tool];
 
@@ -47,7 +48,7 @@
   };
 
   /* ---------- montagem: barra de vidro com seis instrumentos, cores e ajustes rápidos ---------- */
-  let root, dock, slots, wells, bar, more, pop, sheet = null; const small = () => F.scr().small, land = () => F.scr().land, FIX = 'borracha';
+  let root, dock, slots, wells, bar, more, pop, sheet = null; const small = () => F.scr().small, land = () => F.scr().land, wide = () => F.scr().wide, FIX = 'borracha';
   T.favs = ['tinteiro', 'grafite', 'marcador', 'aquarela', 'pintura', FIX]; T.lru = []; T.bar = null; T.kinds = [['Lápis', ['grafite', 'cor', 'cera']], ['Canetas', ['esfero', 'fina', 'tinteiro', 'caligrafia', 'marcador', 'marcatexto']], ['Pincéis', ['pincel', 'aquarela', 'pintura']], ['Outros', ['texto', 'mao', 'borracha', 'mistura', 'balde', 'formas', 'tesoura', 'regua', 'imagem', 'papel']]];
   const art = (id, w) => { const wide = id === 'imagem' || id === 'papel', vb = wide ? 68 : 48; return `<svg viewBox="0 0 ${vb} 130" width="${w}" height="${w * 130 / vb}" aria-hidden="true">${ART[id]}</svg>`; };
   T.mount = parent => {
@@ -74,23 +75,25 @@
   T.use = c => { if (T.tool === 'marcatexto') { cfg('marcatexto').c = c; } else { if (c !== T.color) T.prev = T.color; T.color = c; } T.recents = [c, ...T.recents.filter(x => x !== c)].slice(0, 14); save(); T.paint(); if (!T.drawing() && !['balde', 'formas', 'texto'].includes(T.tool) && !F.edit?.sel) T.pick(T.last && B.all[T.last] ? T.last : 'tinteiro'); F.emit('color', c); };
   const bubble = (b, id) => { let u = $('.bub'); if (!u) document.body.append(u = el('div', { class: 'bub' }, el('i'))); const r = b.getBoundingClientRect(), s = Math.max(2, cfg(id).size * (F.edit?.v?.s || 1)); u.style.left = r.left + r.width / 2 + 'px'; u.style.bottom = innerHeight - r.top + 20 + 'px'; u.firstChild.style.cssText = `width:${s}px;height:${s}px;background:${B.all[id] ? T.colorOf(id) : '#fff'}`; };
   let drawn = ''; T.paint = () => {
-    if (!root) return; root.style.setProperty('--k', T.color); root.style.setProperty('--k2', T.prev); const key = T.favs.join() + small() + land();
-    if (key !== drawn) { drawn = key; slots.replaceChildren(...T.favs.map(id => { const b = el('button', { type: 'button', class: 'ts', 'data-t': id, 'aria-label': tools[id].nome, title: tools[id].nome, html: art(id, land() ? 40 : small() ? 44 : 54) }); bindTool(b, id); return b; })); }
-    for (const b of slots.children) { const on = b.dataset.t === T.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (b.dataset.t === 'marcatexto') b.style.setProperty('--k', T.colorOf('marcatexto')); }
-    const p = T.pals[T.pal] || T.pals[0], cur = T.colorOf(T.tool), n = land() ? 8 : innerWidth > 1180 ? 7 : innerWidth > 960 ? 5 : innerWidth > 820 ? 3 : small() ? 6 : 1;
+    if (!root) return; root.style.setProperty('--k', T.color); root.style.setProperty('--k2', T.prev); const w = wide(), W = innerWidth, n = land() ? 8 : w ? W > 1240 ? 7 : W > 1080 ? 5 : 4 : W > 820 ? 3 : small() ? 6 : 1, TW = F.light ? 46 : 40;
+    /* tela larga: quase todos os instrumentos à vista, sempre na mesma ordem; se não couberem, saem os menos usados */
+    let ids = T.favs, all = false; if (w) { const cap = Math.floor((W - 24 - 24 - 5 * 10 - 42 - (n + 1) * 32 - 14) / TW), full = DOCK.flat(); all = full.length <= cap + 1; if (all) ids = full; else { const rank = x => { const i = T.lru.indexOf(x), f = T.favs.includes(x) ? 0 : 100; return f + (i < 0 ? 50 + full.indexOf(x) : i); }, keep = new Set([...full].sort((a, b) => rank(a) - rank(b)).slice(0, cap)); ids = full.filter(x => keep.has(x)); } }
+    more.style.display = all ? 'none' : ''; slots.style.setProperty('--tw', TW + 'px'); const key = ids.join() + small() + land() + w;
+    if (key !== drawn) { drawn = key; let last = -1; slots.replaceChildren(...ids.map(id => { const gi = w ? DOCK.findIndex(g => g.includes(id)) : 0, sep = last >= 0 && gi !== last; last = gi; const b = el('button', { type: 'button', class: 'ts' + (sep ? ' sep' : ''), 'data-t': id, 'aria-label': tools[id].nome, title: tools[id].nome, html: art(id, w ? id === 'imagem' ? 30 : id === 'mao' ? 24 : 33 : land() ? 40 : small() ? 44 : 54) }); if (id === 'regua' || id === 'imagem') b.onclick = () => { T.closePop(); run(id); T.paint(); }; else bindTool(b, id); return b; })); }
+    for (const b of slots.children) { const on = b.dataset.t === 'regua' ? !!T.ruler : b.dataset.t === T.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (b.dataset.t === 'marcatexto') b.style.setProperty('--k', T.colorOf('marcatexto')); }
+    const p = T.pals[T.pal] || T.pals[0], cur = T.colorOf(T.tool);
     wells.replaceChildren(...(p?.c || []).slice(0, n).map(c => el('button', { type: 'button', class: 'cw' + (c === cur ? ' on' : ''), style: `--c:${c}`, 'aria-label': 'Cor ' + c, title: c, onclick: () => T.use(c) })), el('button', { type: 'button', class: 'cw rbw', id: 'orb', 'data-keep': '', 'aria-label': 'Mais cores e paletas', title: 'Mais cores e paletas', style: `--c:${cur}`, onclick: e => T.colors(e.currentTarget) })); drawBar();
   };
   /* formato da seleção: à mão livre ou deslizando um retângulo (vale para a tesoura e para a mão livre) */
   T.boxed = () => !!cfg('tesoura').box;
   const area = () => { const w = el('div', { class: 'ars', role: 'group', 'aria-label': 'Formato da seleção' }); [['lasso', 'Contorno livre'], ['rect', 'Retângulo']].forEach(([ic, n], i) => { const on = T.boxed() === !!i, b = F.btn(ic, n, () => { cfg('tesoura').box = !!i; save(); F.emit('tool'); drawBar(); }, on ? 'on' : ''); b.setAttribute('aria-pressed', on); w.append(b); }); return w; };
   const fontBtn = c => { F.text.load(c.f); return el('button', { type: 'button', class: 'pst', 'data-keep': '', title: 'Escolher fonte', style: `font:500 18px ${F.text.css({ f: c.f }, 18).split('px ')[1]}`, onclick: e => { const b = e.currentTarget; pop?.dataset.k === 'texto' ? T.closePop() : T.props('texto', b); } }, (F.text.fonts[c.f] || F.text.fonts.inter)[0]); };
-  /* ajustes rápidos: quatro espessuras, opacidade (ou modo) e acesso às propriedades completas */
+  /* ajustes rápidos: quatro espessuras (ou modo) e acesso às propriedades completas */
   const drawBar = () => {
     if (!bar) return; const id = T.tool, d = tools[id], c = cfg(id), on = !!T.bar || id === 'mao', modes = !B.all[id] && d.pontas; bar.classList.toggle('on', on); bar.inert = !on; if (!on) return; if (id === 'mao') return bar.replaceChildren(...(small() && F.edit?.hasClip() ? [] : [el('span', { class: 'frh' }, small() ? 'Toque ou circule' : 'Toque em um objeto ou circule vários')]), ...(F.edit?.hasClip() ? [el('button', { type: 'button', class: 'pst', html: ico('paste', 18), onclick: () => F.edit.paste() }, 'Colar')] : []), area(), (() => { const on = !!F.edit?.page?.hold, b = F.btn(on ? 'lock' : 'unlock', on ? 'Desbloquear página' : 'Bloquear página', () => F.app.hold(), on ? 'act' : ''); b.setAttribute('aria-pressed', on); return b; })(), F.btn('pen', 'Voltar a desenhar', () => T.pick(T.last && T.last !== 'mao' ? T.last : 'tinteiro'))); const kids = [];
     if (modes) kids.push(T.chips(d.pontas, c.tip, i => { c.tip = i; save(); F.emit('tool'); drawBar(); })); if (id === 'tesoura') kids.push(area());
     if (d.tam && !(id === 'borracha' && c.tip === 2)) { const [a, z] = d.tam, m = d.tam[2], ps = [clamp(m * .42, a, z), clamp(m * .7, a, z), m, clamp(m * 1.9, a, z)].map(U.r2), near = ps.reduce((q, v, i) => Math.abs(Math.log(v / c.size)) < Math.abs(Math.log(ps[q] / c.size)) ? i : q, 0); if (id === 'texto') kids.push(fontBtn(c)); kids.push(el('div', { class: 'dots', role: 'group', 'aria-label': id === 'texto' ? 'Tamanho' : 'Espessura' }, ps.map((v, i) => el('button', { type: 'button', class: i === near ? 'on' : '', 'aria-label': 'Espessura ' + v, 'aria-pressed': i === near, title: 'Espessura ' + String(v).replace('.', ','), onclick: () => { c.size = v; save(); F.emit('tool'); drawBar(); } }, el('i', { style: `width:${[6, 10, 15, 21][i]}px;height:${[6, 10, 15, 21][i]}px` }))))); }
-    if (B.all[id] || id === 'formas' && !small()) { const r = el('input', { type: 'range', min: '.05', max: '1', step: '.01', class: 'op', 'aria-label': 'Opacidade', title: 'Opacidade' }); r.value = c.op; r.oninput = () => { c.op = +r.value; }; r.onchange = () => { save(); F.emit('tool'); }; r.style.setProperty('--k', T.colorOf(id)); kids.push(r); }
-    if (land() && B.all[id] && d.pontas) kids.push(T.chips(d.pontas, c.tip, i => { c.tip = i; save(); F.emit('tool'); drawBar(); }));
+    if ((land() || wide()) && B.all[id] && d.pontas) kids.push(T.chips(d.pontas, c.tip, i => { c.tip = i; save(); F.emit('tool'); drawBar(); }));
     if (d.suave) { const b = F.btn('calm', c.sm ? 'Escrita suave ligada' : 'Escrita suave', () => { c.sm = !c.sm; save(); F.emit('tool'); drawBar(); F.toast(c.sm ? 'Escrita suave ligada.' : 'Escrita suave desligada.'); }, c.sm ? 'act' : ''); b.setAttribute('aria-pressed', !!c.sm); kids.push(b); }
     if (id !== 'tesoura' && id !== 'texto') kids.push(F.btn('tune', 'Todos os ajustes', e => { const b = e.currentTarget; pop?.dataset.k === id ? T.closePop() : T.props(id, b); })); const last = kids[kids.length - 1]; last.dataset && (last.dataset.keep = ''); bar.replaceChildren(...kids);
   };
@@ -124,7 +127,7 @@
     const d = tools[id], c = cfg(id), pv = el('canvas', { class: 'pv', width: '560', height: '150' }), draw = () => preview(pv, id), ch = (k, f = v => v) => v => { c[k] = f(v); draw(); }, body = [el('h3', null, d.nome)];
     if (B.all[id]) body.push(pv);
     if (d.tam && !(id === 'borracha' && c.tip === 2)) { const [a, z] = d.tam, e = v => a * Math.pow(z / a, v); body.push(slider(id === 'texto' ? 'Tamanho' : 'Espessura', Math.log(c.size / a) / Math.log(z / a), ch('size', v => U.r2(e(v))), v => (e(v) < 10 ? e(v).toFixed(1).replace('.', ',') : Math.round(e(v))))); }
-    if (d.def.op != null) body.push(slider('Opacidade', c.op, ch('op', v => Math.max(.05, v)), pct)); if (d.def.int != null && !(id === 'borracha')) body.push(slider(d.intNome || 'Intensidade', c.int, ch('int'), pct)); if (id === 'borracha' && c.tip === 1) body.push(slider('Força', c.int, ch('int', v => Math.max(.08, v)), pct)); if (d.def.tex != null && id !== 'fina') body.push(slider('Textura', c.tex, ch('tex'), pct));
+    if (d.def.int != null && !(id === 'borracha')) body.push(slider(d.intNome || 'Intensidade', c.int, ch('int'), pct)); if (id === 'borracha' && c.tip === 1) body.push(slider('Força', c.int, ch('int', v => Math.max(.08, v)), pct)); if (d.def.tex != null && id !== 'fina') body.push(slider('Textura', c.tex, ch('tex'), pct));
     if (d.pontas) body.push(el('p', { class: 'cap' }, id === 'borracha' || id === 'balde' || id === 'tesoura' || id === 'mistura' ? 'Modo' : id === 'formas' ? 'Forma' : 'Ponta'), T.chips(d.pontas, c.tip, i => { c.tip = i; save(); F.emit('tool'); if (id === 'borracha') return T.props(id, b); draw(); }));
     if (id === 'texto') body.push(el('p', { class: 'cap' }, 'Fonte'), el('div', { class: 'fnts' }, F.text.order.map(f => { F.text.load(f); return el('button', { type: 'button', class: f === c.f ? 'on' : '', 'aria-pressed': f === c.f, style: `font-family:${F.text.css({ f }, 18).split('px ')[1]}`, onclick: () => { c.f = f; save(); T.closePop(); drawBar(); } }, F.text.fonts[f][0]); })));
     if (d.suave) { const lv = T.chips(['Leve', 'Média', 'Forte'], c.sv ?? 2, i => { c.sv = i; save(); F.emit('tool'); draw(); }), box = el('div', { style: 'margin-top:8px' }, lv, el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Tira o tremor da mão. Quanto mais forte, mais redondas ficam as curvas.')), see = () => { box.style.display = c.sm ? '' : 'none'; }; see(); body.push(el('label', { class: 'tg' }, el('input', { type: 'checkbox', checked: !!c.sm, onchange: e => { c.sm = e.target.checked; see(); save(); F.emit('tool'); draw(); drawBar(); } }), 'Escrita suave'), box); }
@@ -132,7 +135,7 @@
     if (id === 'tesoura') body.push(el('p', { class: 'cap' }, 'Formato'), T.chips(['Contorno livre', 'Retângulo'], +T.boxed(), i => { c.box = !!i; save(); F.emit('tool'); drawBar(); }), el('button', { type: 'button', class: 'tb', onclick: () => { T.closePop(); F.emit('paste'); } }, 'Colar')); if (id === 'formas') body.push(el('p', { class: 'hint' }, 'Com qualquer instrumento: desenhe e segure parado no fim do traço para corrigir a forma.'));
     T.openPop(id, b, ...body); draw();
   };
-  const preview = (cv, id) => { if (!B.all[id]) return; const g = cv.getContext('2d'), c = cfg(id), d = B.all[id], S = cv.width / 280, k = Math.min(1, 40 / c.size), w = F.cv(cv.width, cv.height), p = []; for (let i = 0; i <= 50; i++) { const t = i / 50; p.push((26 + t * 228) / k, (37 + Math.sin(t * 6.6) * 17) / k, .15 + .75 * Math.sin(t * Math.PI)); } g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#f7f5f1'; g.fillRect(0, 0, cv.width, cv.height); B.render({ t: 'stroke', tool: id, ...c, seed: 5, subs: [{ c: T.colorOf(id), p }] }, w.getContext('2d'), { x: 0, y: 0, s: S * k, w: w.width, h: w.height }); g.globalAlpha = c.op * d.alfa; g.drawImage(w, 0, 0); };
+  const preview = (cv, id) => { if (!B.all[id]) return; const g = cv.getContext('2d'), c = cfg(id), d = B.all[id], S = cv.width / 280, k = Math.min(1, 40 / c.size), w = F.cv(cv.width, cv.height), p = []; for (let i = 0; i <= 50; i++) { const t = i / 50; p.push((26 + t * 228) / k, (37 + Math.sin(t * 6.6) * 17) / k, .15 + .75 * Math.sin(t * Math.PI)); } g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#f7f5f1'; g.fillRect(0, 0, cv.width, cv.height); B.render({ t: 'stroke', tool: id, ...c, op: 1, seed: 5, subs: [{ c: T.colorOf(id), p }] }, w.getContext('2d'), { x: 0, y: 0, s: S * k, w: w.width, h: w.height }); g.globalAlpha = c.op * d.alfa; g.drawImage(w, 0, 0); };
 
   /* ---------- cores ---------- */
   T.pals = [
