@@ -106,8 +106,17 @@
   };
   R.merge = (g, L, x = 0, y = 0, w = g.canvas.width, h = g.canvas.height) => { x = Math.max(0, Math.floor(x)); y = Math.max(0, Math.floor(y)); w = Math.min(g.canvas.width - x, Math.ceil(w)); h = Math.min(g.canvas.height - y, Math.ceil(h)); if (w <= 0 || h <= 0) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(x, y, w, h); for (const l of L) { g.globalCompositeOperation = l.mul ? 'multiply' : 'source-over'; g.drawImage(l.c, x, y, w, h, x, y, w, h); } g.restore(); };
 
+  /* camadas da página: page.layers = { l: [de baixo para cima], g: [grupos] }; cada item diz a sua em `ly`. Sem isso, a página tem uma só */
+  R.BASE = 'base'; R.ONE = { l: [{ id: 'base', name: 'Camada 1' }], g: [] }; R.layOf = i => i.ly || 'base';
+  R.layState = (L, l) => { const g = l.g && L.g.find(x => x.id === l.g); return { op: (l.op ?? 1) * (g?.op ?? 1), hid: !!(l.hid || g?.hid), lock: !!(l.lock || g?.lock) }; };
+  /* tinta de uma lista de itens, num canvas próprio; `tick` devolve false para desistir */
+  R.paint = async (list, S, w, h, ox = 0, oy = 0, view = null, tick) => {
+    const c = F.cv(w, h), g = c.getContext('2d'); if (R.layered(list)) { const l = await R.layers(list, S, c.width, c.height, ox, oy, view, false, tick); if (!l) return null; R.merge(g, l); return c; }
+    for (const it of list) { if (view && it.t !== 'erase' && it.t !== 'blend' && !X.hit(R.box(it), view)) continue; R.item(g, it, S, ox, oy, view); if (tick && await tick() === false) return null; } return c;
+  };
+
   /* imagem final de uma página (papel + tinta) */
-  R.page = async (page, w, bare) => { await F.readyPage(page); const s = w / F.PW, ink = F.cv(w, F.PH * s), g = ink.getContext('2d'); let t = performance.now(); const tick = async () => { if (performance.now() - t > 24) { await F.wait(0); t = performance.now(); } }; if (R.layered(page.items)) R.merge(g, await R.layers(page.items, s, ink.width, ink.height, 0, 0, null, false, tick)); else for (const it of page.items) { R.item(g, it, s); await tick(); } const c = F.cv(w, F.PH * s), x = c.getContext('2d'); if (!bare) F.drawPaper(x, page.paper, s); x.drawImage(ink, 0, 0); return c; };
+  R.page = async (page, w, bare) => { await F.readyPage(page); const s = w / F.PW, ink = F.cv(w, F.PH * s), g = ink.getContext('2d'); let t = performance.now(); const tick = async () => { if (performance.now() - t > 24) { await F.wait(0); t = performance.now(); } }; if (page.layers?.l.length > 1 || page.layers?.l.some(l => l.op != null || l.hid)) { for (const l of page.layers.l) { const e = R.layState(page.layers, l), q = e.hid || !e.op ? [] : page.items.filter(i => R.layOf(i) === l.id); if (!q.length) continue; const k = await R.paint(q, s, ink.width, ink.height, 0, 0, null, tick); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = e.op; g.drawImage(k, 0, 0); } g.globalAlpha = 1; } else if (R.layered(page.items)) R.merge(g, await R.layers(page.items, s, ink.width, ink.height, 0, 0, null, false, tick)); else for (const it of page.items) { R.item(g, it, s); await tick(); } const c = F.cv(w, F.PH * s), x = c.getContext('2d'); if (!bare) F.drawPaper(x, page.paper, s); x.drawImage(ink, 0, 0); return c; };
 
   /* ---------- teste de toque ---------- */
   let hitC; R.hit = (it, x, y, tol = 6, whole) => {                         // o ponto encosta no conteúdo visível?
