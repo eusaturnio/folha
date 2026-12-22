@@ -110,7 +110,7 @@
   const spread = a => { const b = X.of(a, 2); return Math.max(b.w, b.h); };
 
   /* pinça: zoom e deslocamento; com seleção ativa, escala e gira o que está selecionado */
-  function startPinch() { const t = [...ptr.values()].filter(p => p.t === 'touch').slice(0, 2), a = mid(t); act = { k: 'pinch', a, v: { ...E.v }, t0: performance.now(), mv: 0, n: 2, sel: E.sel && !E.sel.more && { m: [...E.sel.d] } }; }
+  function startPinch() { const t = [...ptr.values()].filter(p => p.t === 'touch').slice(0, 2), a = mid(t); act = { k: 'pinch', a, v: { ...E.v }, t0: performance.now(), mv: 0, n: 2, sel: E.sel && !E.sel.more && !E.sel.lock && { m: [...E.sel.d] } }; }
   const mid = ([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, r: Math.atan2(b.y - a.y, b.x - a.x) });
   function pinch() { const t = [...ptr.values()].filter(p => p.t === 'touch'); if (t.length < 2) return; const m = mid(t), a = act.a, k = m.d / a.d; act.mv = Math.max(act.mv, Math.abs(m.x - a.x), Math.abs(m.y - a.y), Math.abs(m.d - a.d)); if (act.mv < 9) return; if (act.sel) { const c = [(a.x - E.v.x) / E.v.s, (a.y - E.v.y) / E.v.s]; E.sel.d = M.mul(M.tr((m.x - a.x) / E.v.s, (m.y - a.y) / E.v.s), M.mul(M.about(c[0], c[1], k, k, m.r - a.r), act.sel.m)); return drawSel(); } const s = clamp(act.v.s * k, fit.s * .35, fit.s * 10), q = s / act.v.s; setView({ s, x: m.x - (a.x - act.v.x) * q, y: m.y - (a.y - act.v.y) * q }); zoomTag(); }
   function endPinch() { const a = act; act = null; if (a.mv < 9 && performance.now() - a.t0 < 420) return a.n >= 3 ? E.redo() : E.undo(); if (a.sel) return endXform(); if (E.v.s < fit.s * .74) return F.emit('leave'); if (E.v.s < fit.s * 1.02) return E.fit(); glide(bound(E.v), 160); }
