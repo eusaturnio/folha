@@ -4,7 +4,7 @@
 
 ![Biblioteca de cadernos do Folha](icons/capa.jpg)
 
-Cadernos 3D que abrem e folheiam com páginas que se curvam. São 12 instrumentos de desenho, cada um com o próprio traço, além de borracha, esfuminho, tesoura, formas, régua, imagens e modelos de papel. A tesoura recorta à mão livre ou em retângulo e faz adesivos com contorno. Dá para agrupar e bloquear objetos, exportar em PNG e PDF e usar sem internet.
+Cadernos 3D que abrem e folheiam com páginas que se curvam. São 12 instrumentos de desenho, cada um com o próprio traço, além de borracha, esfuminho, tesoura, formas, régua, imagens e modelos de papel. Dá para escrever textos com 13 fontes, suavizar a escrita à mão e copiar objetos entre páginas. A tesoura recorta à mão livre ou em retângulo e faz adesivos com contorno. Dá para agrupar e bloquear objetos, exportar em PNG e PDF e usar sem internet.
 
 Aplicativo web estático: não há servidor, conta nem etapa de compilação. Os cadernos ficam no navegador de quem usa.
 

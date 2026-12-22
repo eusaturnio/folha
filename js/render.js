@@ -13,6 +13,7 @@
     if (it.t === 'stroke' || it.t === 'blend') { const pad = (it.t === 'blend' ? it.size * .5 : B.all[it.tool].raio(it.size, it.tip || 0)) + 3; for (const u of it.subs) if (u.p.length) b = X.uni(b, X.of(u.p, 3, pad)); }
     else if (it.t === 'erase') b = X.of(it.e.p, 2, it.e.r); else if (it.t === 'fill') for (const l of it.loops) b = X.uni(b, X.of(l, 2, 1 + (it.rim || 0) * 2.6));
     else if (it.t === 'shape') b = X.of(shapePts(it), 2, it.w * (it.heads ? 3.4 : .6) + 2);
+    else if (it.t === 'text') { const p = F.text.pad(it); b = { x: -p, y: -p * .6, w: it.w + 2 * p, h: it.h + 1.2 * p }; }
     else { const c = it.crop || { x: 0, y: 0, w: it.w, h: it.h }; b = { ...c }; }
     b ||= { x: 0, y: 0, w: 1, h: 1 }; for (const c of it.clip || []) if (!c.out) { const k = X.cut(b, X.of(c.p, 2)); if (k.w > 0 && k.h > 0) b = k; else b = { x: b.x, y: b.y, w: .1, h: .1 }; }
     boxes.set(it, b); return b;
@@ -34,7 +35,8 @@
       else { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); if (it.k !== 'line') g.closePath(); }
       if (it.fill) { g.fillStyle = it.fill; g.fill(); } if (it.w > 0) g.stroke();
       if (it.heads && p) { const n = p.length; headAt(g, p[n - 2], p[n - 1], Math.atan2(p[n - 1] - p[n - 3], p[n - 2] - p[n - 4]), it.w); if (it.heads > 1) headAt(g, p[0], p[1], Math.atan2(p[1] - p[3], p[0] - p[2]), it.w); }
-    } else if (it.t === 'img') { const b = F.bitmapNow(it.blob); if (!b) return; g.imageSmoothingQuality = 'high'; const c = it.crop; if (c) { const k = b.width / it.w, q = b.height / it.h; g.drawImage(b, c.x * k, c.y * q, c.w * k, c.h * q, c.x, c.y, c.w, c.h); } else g.drawImage(b, 0, 0, it.w, it.h); }
+    } else if (it.t === 'text') F.text.paint(it, g);
+    else if (it.t === 'img') { const b = F.bitmapNow(it.blob); if (!b) return; g.imageSmoothingQuality = 'high'; const c = it.crop; if (c) { const k = b.width / it.w, q = b.height / it.h; g.drawImage(b, c.x * k, c.y * q, c.w * k, c.h * q, c.x, c.y, c.w, c.h); } else g.drawImage(b, 0, 0, it.w, it.h); }
   }
 
   /* borracha: disco macio reaproveitado */
@@ -108,9 +110,9 @@
   R.page = async (page, w, bare) => { await F.readyPage(page); const s = w / F.PW, ink = F.cv(w, F.PH * s), g = ink.getContext('2d'); let t = performance.now(); const tick = async () => { if (performance.now() - t > 24) { await F.wait(0); t = performance.now(); } }; if (R.layered(page.items)) R.merge(g, await R.layers(page.items, s, ink.width, ink.height, 0, 0, null, false, tick)); else for (const it of page.items) { R.item(g, it, s); await tick(); } const c = F.cv(w, F.PH * s), x = c.getContext('2d'); if (!bare) F.drawPaper(x, page.paper, s); x.drawImage(ink, 0, 0); return c; };
 
   /* ---------- teste de toque ---------- */
-  let hitC; R.hit = (it, x, y, tol = 6) => {                         // o ponto encosta no conteúdo visível?
+  let hitC; R.hit = (it, x, y, tol = 6, whole) => {                         // o ponto encosta no conteúdo visível?
     if (it.t === 'blend' || it.t === 'erase') return false; const m = mat(it), b = R.box(it); if (!X.has({ x: b.x - tol, y: b.y - tol, w: b.w + 2 * tol, h: b.h + 2 * tol }, x, y)) return false;
-    hitC ||= F.cv(17, 17); const g = hitC.getContext('2d', { willReadFrequently: true }), S = 8 / Math.max(tol, 1); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 17, 17); const k = { ...it, op: 1 }, r = R.raster(it, 1); if (!r) return false; g.setTransform(S * m[0], S * m[1], S * m[2], S * m[3], S * (m[4] - x + tol), S * (m[5] - y + tol)); g.drawImage(r.c, r.x, r.y, r.w, r.h);
+    if (whole && it.t === 'text') return X.has(R.local(it), ...M.ap(M.inv(m), x, y)); hitC ||= F.cv(17, 17); const g = hitC.getContext('2d', { willReadFrequently: true }), S = 8 / Math.max(tol, 1); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 17, 17); const k = { ...it, op: 1 }, r = R.raster(it, 1); if (!r) return false; g.setTransform(S * m[0], S * m[1], S * m[2], S * m[3], S * (m[4] - x + tol), S * (m[5] - y + tol)); g.drawImage(r.c, r.x, r.y, r.w, r.h);
     const d = g.getImageData(0, 0, 17, 17).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) return true; return false;
   };
   R.empty = it => { const b = R.local(it), s = Math.min(.5, 200 / Math.max(b.w, b.h)); const r = R.raster(it, 1), c = F.cv(b.w * s + 2, b.h * s + 2), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(r.c, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 10) return false; return true; };

@@ -40,7 +40,7 @@
   F.bitmapNow = id => { const b = blobs.get(id); return b && !b.then ? b : null; };
   F.addBlob = async blob => { const id = U.uid(); await DB.put('blobs', { id, blob }); return id; };
   F.blobIds = page => { const s = new Set(); for (const it of page.items) if (it.blob) s.add(it.blob); if (page.paper.img) s.add(page.paper.img); return s; };
-  F.readyPage = page => Promise.all([...F.blobIds(page)].map(F.bitmap));
+  F.readyPage = page => Promise.all([...[...F.blobIds(page)].map(F.bitmap), F.text.ready(page.items)]);
 
   F.savePage = async (page, thumbCanvas) => {
     page.updated = Date.now(); await DB.put('pages', page);

@@ -79,7 +79,7 @@
   }
 
   /* ---------- teclado ---------- */
-  const KEY = { p: 'grafite', c: 'cor', z: 'cera', b: 'esfero', f: 'fina', t: 'tinteiro', k: 'caligrafia', m: 'marcador', h: 'marcatexto', n: 'pincel', w: 'aquarela', o: 'pintura', e: 'borracha', s: 'mistura', g: 'balde', u: 'formas', v: 'tesoura', a: 'mao' };
+  const KEY = { p: 'grafite', c: 'cor', z: 'cera', b: 'esfero', f: 'fina', t: 'tinteiro', k: 'caligrafia', m: 'marcador', h: 'marcatexto', n: 'pincel', w: 'aquarela', o: 'pintura', e: 'borracha', s: 'mistura', g: 'balde', u: 'formas', v: 'tesoura', a: 'mao', x: 'texto' };
   addEventListener('keydown', e => {
     if (/INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return; const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey, m = F.mode, no = () => e.preventDefault(); if (e.key === 'Escape') { if (L.closeCtx?.()) return; if ($('.pop')) return T.closePop(); if (T.closeSheet() || L.closeSheet()) return; if (m === 'edit') { if (E.sel) return E.deselect(); E.pickOff(); return A.exit(); } if (m === 'grid') return A.toGrid(false); if (m === 'book') return A.closeBook(); return; } if (k === '/' && !c && m !== 'edit') { no(); return L.search(); } if (k === '?') return L.help(); if (e.target.type === 'range') return;
     if (e.key === 'Enter' && $('.panel') && e.target.tagName !== 'BUTTON') return L.closeSheet();
