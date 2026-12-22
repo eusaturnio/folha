@@ -11,7 +11,7 @@
   R.local = it => {                                                  // caixa em coordenadas do item
     let b = boxes.get(it); if (b) return b;
     if (it.t === 'stroke' || it.t === 'blend') { const pad = (it.t === 'blend' ? it.size * .5 : B.all[it.tool].raio(it.size, it.tip || 0)) + 3; for (const u of it.subs) if (u.p.length) b = X.uni(b, X.of(u.p, 3, pad)); }
-    else if (it.t === 'erase') b = X.of(it.e.p, 2, it.e.r); else if (it.t === 'fill') for (const l of it.loops) b = X.uni(b, X.of(l, 2, 1));
+    else if (it.t === 'erase') b = X.of(it.e.p, 2, it.e.r); else if (it.t === 'fill') for (const l of it.loops) b = X.uni(b, X.of(l, 2, 1 + (it.rim || 0) * 2.6));
     else if (it.t === 'shape') b = X.of(shapePts(it), 2, it.w * (it.heads ? 3.4 : .6) + 2);
     else { const c = it.crop || { x: 0, y: 0, w: it.w, h: it.h }; b = { ...c }; }
     b ||= { x: 0, y: 0, w: 1, h: 1 }; for (const c of it.clip || []) if (!c.out) { const k = X.cut(b, X.of(c.p, 2)); if (k.w > 0 && k.h > 0) b = k; else b = { x: b.x, y: b.y, w: .1, h: .1 }; }
@@ -25,7 +25,9 @@
   function paint(it, g, win) {
     if (it.t === 'stroke') return B.render(it, g, win);
     g.setTransform(win.s, 0, 0, win.s, -win.x * win.s, -win.y * win.s);
-    if (it.t === 'fill') { g.fillStyle = it.c; g.beginPath(); for (const l of it.loops) smoothLoop(g, l); g.fill('evenodd'); }
+    if (it.t === 'fill') { g.fillStyle = it.c; g.beginPath(); for (const l of it.loops) smoothLoop(g, l);
+      if (it.rim) { g.strokeStyle = it.c; g.lineJoin = 'round'; g.lineWidth = it.rim * 2; g.shadowColor = 'rgba(20,16,34,.34)'; g.shadowBlur = it.rim * 1.1 * win.s; g.shadowOffsetY = it.rim * .22 * win.s; g.stroke(); g.shadowColor = 'transparent'; g.fill(); }
+      else g.fill('evenodd'); }
     else if (it.t === 'shape') {
       g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = it.w; g.strokeStyle = it.c; g.beginPath(); const p = it.pts;
       if (it.k === 'ellipse') g.ellipse(it.cx, it.cy, it.rx, it.ry, it.rot || 0, 0, TAU); else if (it.k === 'curve') { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length - 2; i += 2) g.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2); g.lineTo(p[p.length - 2], p[p.length - 1]); }
@@ -127,6 +129,25 @@
     const out = []; for (const [s] of next) { while (next.get(s)?.length) { const l = []; let c = s; do { l.push((c % W) * k, (c / W | 0) * k); const q = next.get(c); if (!q?.length) break; c = q.pop(); } while (c !== s); if (l.length >= 24) { const z = R.simplify(l, .75 * k, true); if (z.length >= 6) out.push(z.map(v => Math.round(v * 10) / 10)); } } } return out;
   };
   R.simplify = (p, eps, closed) => { const n = p.length / 2; if (n < 4) return p; const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1; const st = [[0, n - 1]]; if (closed) { let far = 0, fd = 0; for (let i = 1; i < n; i++) { const d = Math.hypot(p[i * 2] - p[0], p[i * 2 + 1] - p[1]); if (d > fd) { fd = d; far = i; } } keep[far] = 1; st.length = 0; st.push([0, far], [far, n - 1]); } while (st.length) { const [a, b] = st.pop(); let d = 0, k = -1; for (let i = a + 1; i < b; i++) { const e = U.segDist(p[i * 2], p[i * 2 + 1], p[a * 2], p[a * 2 + 1], p[b * 2], p[b * 2 + 1]); if (e > d) { d = e; k = i; } } if (d > eps) { keep[k] = 1; st.push([a, k], [k, b]); } } const o = []; for (let i = 0; i < n; i++) if (keep[i]) o.push(p[i * 2], p[i * 2 + 1]); return o; };
+
+  /* ---------- adesivo: silhueta arredondada do que foi recortado ---------- */
+  R.soften = (p, sig, step = 3) => {                                 // reamostra um contorno fechado e o suaviza ao longo do próprio comprimento
+    const n = p.length / 2, D = [0]; for (let i = 0; i < n; i++) { const j = (i + 1) % n; D.push(D[i] + Math.hypot(p[j * 2] - p[i * 2], p[j * 2 + 1] - p[i * 2 + 1])); } const L = D[n], N = clamp(Math.round(L / step), 24, 1400), d = L / N, q = []; for (let i = 0, k = 0; i < N; i++) { const t = i * d; while (D[k + 1] < t && k < n - 1) k++; const j = (k + 1) % n, f = (t - D[k]) / (D[k + 1] - D[k] || 1); q.push(p[k * 2] + (p[j * 2] - p[k * 2]) * f, p[k * 2 + 1] + (p[j * 2 + 1] - p[k * 2 + 1]) * f); }
+    const s = sig / d, r = Math.min(N >> 1, Math.ceil(s * 2.6)), w = [], o = []; let W = 0; for (let i = -r; i <= r; i++) W += w[i + r] = Math.exp(-i * i / (2 * s * s)); for (let i = 0; i < N; i++) { let x = 0, y = 0; for (let j = -r; j <= r; j++) { const c = (i + j + N) % N * 2; x += q[c] * w[j + r]; y += q[c + 1] * w[j + r]; } o.push(x / W, y / W); } return o;
+  };
+  const far = (m, w, h, v) => {                                      // distância (px) de cada ponto até a máscara de valor v
+    const d = new Float32Array(w * h).fill(1e6), D = Math.SQRT2; for (let i = 0; i < d.length; i++) if (m[i] === v) d[i] = 0;
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { let a = d[i]; if (!a) continue; if (x) a = Math.min(a, d[i - 1] + 1); if (y) { a = Math.min(a, d[i - w] + 1); if (x) a = Math.min(a, d[i - w - 1] + D); if (x < w - 1) a = Math.min(a, d[i - w + 1] + D); } d[i] = a; }
+    for (let y = h - 1, i = w * h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--, i--) { let a = d[i]; if (!a) continue; if (x < w - 1) a = Math.min(a, d[i + 1] + 1); if (y < h - 1) { a = Math.min(a, d[i + w] + 1); if (x < w - 1) a = Math.min(a, d[i + w + 1] + D); if (x) a = Math.min(a, d[i + w - 1] + D); } d[i] = a; } return d;
+  };
+  const round = (m, w, h, r) => { r = Math.max(1, Math.round(r)); let a = Float32Array.from(m), b = new Float32Array(w * h); const k = 1 / (2 * r + 1); for (let t = 0; t < 3; t++) { for (let y = 0; y < h; y++) { let s = 0; const o = y * w; for (let x = 0; x < r && x < w; x++) s += a[o + x]; for (let x = 0; x < w; x++) { if (x + r < w) s += a[o + x + r]; if (x - r > 0) s -= a[o + x - r - 1]; b[o + x] = s * k; } } for (let x = 0; x < w; x++) { let s = 0; for (let y = 0; y < r && y < h; y++) s += b[y * w + x]; for (let y = 0; y < h; y++) { if (y + r < h) s += b[(y + r) * w + x]; if (y - r > 0) s -= b[(y - r - 1) * w + x]; a[y * w + x] = s * k; } } } return m.map((_, i) => a[i] > .5 ? 1 : 0); };
+  R.outline = list => {                                              // contornos externos (página) do conjunto; fotos e traços recebem folgas diferentes
+    let b = null; for (const it of list) b = X.uni(b, R.box(it)); const size = Math.max(b.w, b.h), pad = clamp(size * .06, 16, 60) + 8, k = Math.min(1, 620 / (size + 2 * pad)), ox = b.x - pad, oy = b.y - pad, w = Math.ceil((b.w + 2 * pad) * k), h = Math.ceil((b.h + 2 * pad) * k);
+    const mask = f => { const c = F.cv(w, h), g = c.getContext('2d', { willReadFrequently: true }); let any = false; for (const it of list) if (f(it)) { any = true; R.item(g, { ...it, op: 1 }, k, ox, oy); } const m = new Uint8Array(w * h); if (any) { const d = g.getImageData(0, 0, w, h).data; for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 46 ? 1 : 0; } return m; };
+    const pic = mask(i => i.t === 'img'), ink = far(mask(i => i.t !== 'img'), w, h, 1), g0 = 5 * k; let m = pic.map((v, i) => v || ink[i] <= g0 ? 1 : 0); const join = clamp(size * .035, 8, 34) * k, o = far(m, w, h, 1), c = far(o.map(v => v <= join ? 1 : 0), w, h, 0); m = m.map((v, i) => v || c[i] > join ? 1 : 0);
+    const out = R.flood({ data: new Uint8ClampedArray(new Uint8Array(new Uint32Array(m).buffer)) }, w, h, 0, 0, 0).m; m = round(out.map(v => v ? 0 : 1), w, h, clamp(size * .014, 3, 13) * k); m = m.map((v, i) => v || ink[i] <= g0 ? 1 : 0);
+    return R.trace(m, w, h, 1).map(l => { let a = 0; for (let i = 0, j = l.length - 2; i < l.length; j = i, i += 2) a += l[j] * l[i + 1] - l[i] * l[j + 1]; return Math.abs(a) < 60 ? null : R.simplify(R.soften(l, 3.2, 1.5).map((v, i) => v / k + (i % 2 ? oy : ox)), .12, true).map(U.r2); }).filter(Boolean);
+  };
 
   /* ---------- correção automática de formas ---------- */
   R.recognize = raw => {                                             // raw = [x,y,...]; devolve campos de uma forma ou null

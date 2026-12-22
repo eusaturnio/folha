@@ -9,7 +9,7 @@
     balde: { nome: 'Preenchimento', def: { op: 1, int: .35 }, pontas: ['Toque', 'Contorno livre'], intNome: 'Tolerância' },
     mistura: { nome: 'Esfuminho', tam: [14, 220, 70], def: { int: .5 }, pontas: ['Arrastar', 'Esfumar'] },
     formas: { nome: 'Formas', tam: [1, 40, 5], def: { op: 1 }, pontas: ['Inteligente', 'Linha', 'Seta', 'Círculo', 'Retângulo', 'Triângulo'] },
-    mao: { nome: 'Selecionar', def: {} }, tesoura: { nome: 'Tesoura', def: {}, pontas: ['Recortar', 'Selecionar inteiros'] }, regua: { nome: 'Régua', toggle: true }, cores: { nome: 'Cores' }, imagem: { nome: 'Imagem' }, papel: { nome: 'Papel' }
+    mao: { nome: 'Selecionar', def: {} }, tesoura: { nome: 'Tesoura', def: {}, pontas: ['Recortar', 'Selecionar', 'Adesivo'] }, regua: { nome: 'Régua', toggle: true }, cores: { nome: 'Cores' }, imagem: { nome: 'Imagem' }, papel: { nome: 'Papel' }
   };
   T.order = ['borracha', ...B.order, 'mistura', 'balde', 'formas', 'tesoura', 'regua', 'cores', 'imagem', 'papel'];
   const cfg = T.cfg = id => T.set[id] ||= { size: tools[id].tam?.[2], tip: 0, ...tools[id].def };
