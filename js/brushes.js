@@ -42,7 +42,7 @@
   /* executor de um traço em uma janela { x, y, s, w, h } (unidades da página → px) */
   class Stroke {
     constructor(it, ctx, win, field) {
-      const d = this.d = B.all[it.tool]; this.it = it; this.g = ctx; this.win = win; this.size = it.size; this.tex = it.tex ?? .6; this.int = it.int ?? .7; this.tip = it.tip || 0; this.rnd = U.rng(it.seed); this.s = win.s;
+      const d = this.d = B.all[it.tool]; this.it = it; this.g = ctx; this.win = win; this.size = it.size; this.tex = it.tex ?? .6; this.int = it.int ?? .7; this.tip = it.tip || 0; this.sm = !!it.sm; this.rnd = U.rng(it.seed); this.s = win.s;
       if (d.motor === 'campo') { this.f = field || new Field(win.w, win.h, d.canais || 1); this.f.clean(); this.all = { x0: 1e9, y0: 1e9, x1: -1, y1: -1 }; }
       else { ctx.setTransform(win.s, 0, 0, win.s, -win.x * win.s, -win.y * win.s); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; }
     }
@@ -73,10 +73,10 @@
 
   /* ============ 1. LÁPIS GRAFITE — grafite preso aos picos da trama do papel ============ */
   B.add('grafite', {
-    nome: 'Lápis grafite', motor: 'campo', mix: 'multiply', alfa: 1, tam: [1, 40, 5], def: { op: 1, int: .62, tex: .65 }, pontas: ['HB', '2B', '6B', 'Deitado'], dinamica: 'leve', cor: '#3b3b41',
+    nome: 'Lápis grafite', motor: 'campo', mix: 'multiply', alfa: 1, tam: [1, 40, 5], def: { op: 1, int: .62, tex: .65 }, suave: true, pontas: ['HB', '2B', '6B', 'Deitado'], dinamica: 'leve', cor: '#3b3b41',
     gap: (z, st) => Math.max(.5, z * [.16, .16, .16, .1][st.tip]), raio: (z, tip) => z * (tip === 3 ? 2.6 : .8),
-    stamp(st, x, y, p) { const t = st.tip, z = st.size, r = t === 3 ? z * (1.2 + 1.3 * p) : z * (.22 + .34 * p), k = st.int * (.24 + p * .95) * [.42, .6, .85, .17][t]; const j = z * .06; dab(st, x + (st.rnd() - .5) * j, y + (st.rnd() - .5) * j, r, k, t === 3 ? .95 : .6); },
-    shade(st, f, d, x0, y0, x1, y1) { const [r, g, b] = st.rgb, tx = st.tex * 1.15, mx = [.8, .88, .95, .78][st.tip]; scan(st, f, x0, y0, x1, y1, (q, i, a, u, v) => { const t = S(T, u * 1.05, v * 1.05) * .8 + S(N, u * 5, v * 5) * .2, m = clamp((a * 1.55 + .1 - t * tx) / .55, 0, 1); d[q] = r; d[q + 1] = g; d[q + 2] = b; d[q + 3] = 255 * mx * m * (.55 + .45 * a); }); }
+    stamp(st, x, y, p) { const t = st.tip, z = st.size, r = t === 3 ? z * (1.2 + 1.3 * p) : z * (.22 + .34 * p), k = st.int * (.24 + p * .95) * [.42, .6, .85, .17][t]; const j = st.sm ? 0 : z * .06; dab(st, x + (st.rnd() - .5) * j, y + (st.rnd() - .5) * j, r, k, t === 3 ? .95 : .6); },
+    shade(st, f, d, x0, y0, x1, y1) { const [r, g, b] = st.rgb, tx = st.tex * (st.sm ? .4 : 1.15), mx = [.8, .88, .95, .78][st.tip]; scan(st, f, x0, y0, x1, y1, (q, i, a, u, v) => { const t = S(T, u * 1.05, v * 1.05) * .8 + S(N, u * 5, v * 5) * .2, m = clamp((a * 1.55 + .1 - t * tx) / .55, 0, 1); d[q] = r; d[q + 1] = g; d[q + 2] = b; d[q + 3] = 255 * mx * m * (.55 + .45 * a); }); }
   });
 
   /* ============ 2. LÁPIS DE COR — camadas translúcidas, estrias e variação de matiz ============ */
@@ -97,9 +97,10 @@
 
   /* ============ 4. ESFEROGRÁFICA — esfera que falha, engrossa com pressão e solta borrões ============ */
   B.add('esfero', {
-    nome: 'Caneta esferográfica', motor: 'tinta', mix: 'multiply', alfa: 1, tam: [1, 8, 2.4], def: { op: 1, int: .75, tex: .5 }, pontas: ['Fina', 'Média', 'Falhando'], dinamica: 'media', cor: '#23419a',
+    nome: 'Caneta esferográfica', motor: 'tinta', mix: 'multiply', alfa: 1, tam: [1, 8, 2.4], def: { op: 1, int: .75, tex: .5 }, suave: true, pontas: ['Fina', 'Média', 'Falhando'], dinamica: 'media', cor: '#23419a',
     gap: z => 1.1, raio: z => z * 1.2, begin(st) { st.skip = 0; st.g.lineCap = 'butt'; },
     stamp(st, x, y, p, an, dist, first) {
+      if (st.sm && st.tip < 2) { const g = st.g, z = st.size, R = z * .5 * ([.62, .85][st.tip] + .45 * p) * (.55 + .45 * smooth(0, z * 3.5, dist)), r = first ? R : st.r + (R - st.r) * .3; g.globalAlpha = 1; g.fillStyle = F.col.mix(st.color, '#ffffff', (1 - st.int) * .4); if (first) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } else capsule(g, st.prev, [x, y], st.r, r); st.r = r; return; }   // escrita suave: tinta contínua, sem falhas nem borrões
       const g = st.g, z = st.size, w = z * ([.62, .85, .75][st.tip] + .45 * p), n = S(N, dist * .9 + st.it.seed % 512, 7), dry = st.tip === 2 ? .4 : .05 * st.tex; g.fillStyle = g.strokeStyle = st.color;
       if (first) { g.globalAlpha = .9; g.beginPath(); g.arc(x, y, w * .5, 0, TAU); g.fill(); return; } const a = st.prev; if (st.skip > 0) { st.skip--; g.globalAlpha = .16; } else { g.globalAlpha = clamp((.42 + .5 * st.int) * (.72 + .4 * n), 0, 1); if (n < dry && st.rnd() < .5) st.skip = 1 + st.rnd() * 5 | 0; }
       const ex = (x - a[0]) * .18, ey = (y - a[1]) * .18; g.lineWidth = w; g.beginPath(); g.moveTo(a[0] - ex, a[1] - ey); g.lineTo(x, y); g.stroke();
@@ -109,7 +110,7 @@
 
   /* ============ 5. PONTA FINA — nanquim técnico: largura constante, 100% opaco ============ */
   B.add('fina', {
-    nome: 'Caneta de ponta fina', motor: 'tinta', mix: 'source-over', alfa: 1, tam: [1, 14, 3.4], def: { op: 1, int: 1, tex: 0 }, pontas: ['Redonda', 'Tracejada', 'Pontilhada'], dinamica: 'fixa', cor: '#1d1c22',
+    nome: 'Caneta de ponta fina', motor: 'tinta', mix: 'source-over', alfa: 1, tam: [1, 14, 3.4], def: { op: 1, int: 1, tex: 0 }, suave: true, pontas: ['Redonda', 'Tracejada', 'Pontilhada'], dinamica: 'fixa', cor: '#1d1c22',
     gap: () => 1.6, raio: z => z * .6,
     stamp(st, x, y, p, an, dist, first) { const g = st.g, z = st.size; g.strokeStyle = g.fillStyle = st.color; if (st.tip === 2) { const k = Math.floor(dist / (z * 2.6)); if (first || k !== st.k) { g.beginPath(); g.arc(x, y, z * .55, 0, TAU); g.fill(); st.k = k; } return; } if (st.tip === 1 && dist % (z * 6) > z * 3.4) return; g.lineWidth = z; g.beginPath(); const a = first ? [x, y] : st.prev; g.moveTo(a[0], a[1]); g.lineTo(x + (first ? .01 : 0), y); g.stroke(); }
   });

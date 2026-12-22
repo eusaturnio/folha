@@ -122,3 +122,4 @@ claude-share{--claude-color:currentColor;--claude-background:transparent;--claud
 @media(max-width:699px){.sz{gap:5px}.sz>.ib{width:42px}.frh{padding:0 6px 0 4px}}
 .toast{width:max-content}@media(max-width:699px){.sz>.ib{height:42px}}
 .pst{display:flex;align-items:center;gap:7px;height:40px;padding:0 15px 0 12px;border-radius:20px;background:var(--fill);color:var(--tint);font-weight:640;flex:none}.pst:hover{background:var(--fill2)}
+@media(max-width:699px){.sz input.op{width:clamp(56px,21vw,120px)!important}}
