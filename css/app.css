@@ -166,3 +166,10 @@ claude-share{--claude-color:currentColor;--claude-background:transparent;--claud
 .wide #lays{bottom:84px}@media(max-height:959px){.wide #lays{bottom:138px}}
 .wide .ts[data-t=mao] svg{top:11px}.wide .ts[data-t=imagem] svg{top:9px}
 #lens{position:absolute;left:0;top:0;width:124px;height:124px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .14s;box-shadow:0 0 0 3px #fff,0 0 0 4px rgba(0,0,0,.14),0 10px 28px rgba(0,0,0,.28);z-index:6}#lens.on{opacity:1}
+/* a barra nunca passa da largura da tela, seja qual for a ferramenta */
+body:not(.land) #tray{width:max-content;grid-template-columns:minmax(0,1fr)}.small #tray{width:calc(100vw - 16px)!important}#tray>*{max-width:100%;min-width:0}
+.pst.md{display:inline-flex;align-items:center;gap:6px;max-width:150px;white-space:nowrap}.pst.md span{overflow:hidden;text-overflow:ellipsis}.pst.md i{display:grid;opacity:.6}.mi.cur{color:var(--tint)}.mi.cur i{margin-left:auto;display:grid}
+.land .sz .pst.md{width:100%;height:34px;max-width:none;justify-content:center;padding:0 6px;font-size:13.5px}
+@media(max-width:345px){.small .wells.gl{padding:0 6px}.small .wells .cw{width:41px}.small .sz .frh{font-size:13px}.small .sz .ib{width:36px}.small .dots button{width:32px}.small .pst.md{max-width:112px;padding:0 9px;font-size:14px}}
+@media(max-height:330px){.land #tray{gap:5px}.land .sz{padding:4px;gap:2px}.land .sz .ib{height:34px}.land .dots button{height:30px}.land .wells.gl .cw{height:31px}}
+.land .pop[data-k=modo]{display:grid;grid-template-columns:1fr 1fr;gap:0 4px;align-content:start}.land .pop[data-k=modo] .mi{padding:0 10px;min-width:0}

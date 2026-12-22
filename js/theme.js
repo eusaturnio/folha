@@ -9,7 +9,7 @@
   H.tint = b => { book = b || book; if (!book) return; const t = H.pickTint(book.cover, H.dark); root.style.setProperty('--tint', t); root.style.setProperty('--ont', con(t, '#ffffff') >= 3.6 ? '#ffffff' : '#17171b'); };
   H.apply = () => {
     const page = root.getAttribute('data-theme'), sys = page === 'dark' ? true : page === 'light' ? false : mq.matches; H.dark = H.pref === 'auto' ? sys : H.pref === 'escuro'; document.body.classList.toggle('dk', H.dark); root.style.colorScheme = H.dark ? 'dark' : 'light';
-    const m = F.$('meta[name=theme-color]'); if (m) m.content = H.dark ? '#141417' : '#f7f7fa'; F.scene.look(H.dark); H.tint();
+    for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = H.dark ? '#141417' : '#f7f7fa'; F.scene.look(H.dark); H.tint();
   };
   H.set = p => { H.pref = p; F.db.kv('tema', p); H.apply(); };
   H.init = async () => { H.pref = await F.db.kv('tema') || 'auto'; mq.addEventListener?.('change', H.apply); new MutationObserver(H.apply).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); H.apply(); };
