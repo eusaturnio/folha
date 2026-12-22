@@ -66,7 +66,7 @@
     const o = { c, x, y, w: c.width / s, h: c.height / s, s, px: c.width * c.height }; if (!part) { const old = cache.get(it); if (old) used -= old.px; cache.delete(it); cache.set(it, o); used += o.px; trim(); } return o;
   };
   R.mixOf = it => it.t === 'stroke' ? B.all[it.tool].mix : it.mix || 'source-over';
-  R.alphaOf = it => (it.op ?? 1) * (it.t === 'stroke' ? B.all[it.tool].alfa : 1);
+  R.alphaOf = it => (R.force ?? it.op ?? 1) * (it.t === 'stroke' ? B.all[it.tool].alfa : 1);
 
   /* ---------- mistura: arrasta ou esfuma o que já está na camada de tinta ---------- */
   R.blendRun = (g, it, S, ox, oy) => {                               // devolve um passo incremental (x,y) em unidades da página
