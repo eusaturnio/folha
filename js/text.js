@@ -1,5 +1,6 @@
 /* Folha — texto: fontes, quebra de linha, desenho no papel e a tela de escrita.
-   Item = { t:'text', txt, f, b, s, al, c, wr, ln:[linhas], w, h, m }. `s` é o corpo em unidades da página e `wr` a largura máxima em corpos. */
+   Item = { t:'text', txt, f, b, s, al, c, wr, fx, ln:[linhas], pe:[linhas que fecham parágrafo], w, h, m }. `s` é o corpo em unidades da página, `wr` a largura máxima em corpos
+   e `fx` diz que a caixa tem exatamente essa largura. al: 0 esquerda, 1 centro, 2 direita, 3 justificado. */
 (function () {
   const F = window.Folha, U = F.u, M = F.m, { el, btn } = F, { clamp } = U, X = F.text = {};
   /* id: nome, arquivo, tem negrito próprio, altura de linha, subida e descida da letra (em corpos) */
@@ -18,26 +19,29 @@
 
   /* ---------- disposição e desenho ---------- */
   let mg; X.layout = it => {
-    mg ||= F.cv(4, 4).getContext('2d'); mg.font = css(it, 100); const W = t => mg.measureText(t).width / 100, max = it.wr || 99, ln = [];
+    mg ||= F.cv(4, 4).getContext('2d'); mg.font = css(it, 100); const W = t => mg.measureText(t).width / 100, max = (it.wr || 99) + 1e-4, ln = [], pe = [];
     for (const par of it.txt.replace(/\r/g, '').split('\n')) {
-      let cur = ''; for (const tk of par.match(/\s+|\S+/g) || ['']) { if (W((cur + tk).trimEnd()) <= max) { cur += tk; continue; } if (cur.trim()) { ln.push(cur.trimEnd()); cur = ''; } if (!tk.trim()) continue; cur = tk; while (W(cur) > max && cur.length > 1) { let k = cur.length - 1; while (k > 1 && W(cur.slice(0, k)) > max) k--; ln.push(cur.slice(0, k)); cur = cur.slice(k); } } ln.push(cur.trimEnd());
+      let cur = ''; for (const tk of par.match(/\s+|\S+/g) || ['']) { if (W((cur + tk).trimEnd()) <= max) { cur += tk; continue; } if (cur.trim()) { ln.push(cur.trimEnd()); cur = ''; } if (!tk.trim()) continue; cur = tk; while (W(cur) > max && cur.length > 1) { let k = cur.length - 1; while (k > 1 && W(cur.slice(0, k)) > max) k--; ln.push(cur.slice(0, k)); cur = cur.slice(k); } } ln.push(cur.trimEnd()); pe.push(ln.length - 1);
     }
-    const lh = def(it.f)[3]; return { ...it, ln, w: U.r2(Math.max(.3, ...ln.map(W)) * it.s), h: U.r2(ln.length * lh * it.s) };
+    const lh = def(it.f)[3]; return { ...it, ln, pe, w: U.r2(((it.fx || it.al === 3) && it.wr && it.wr < 90 ? it.wr : Math.max(.3, ...ln.map(W))) * it.s), h: U.r2(ln.length * lh * it.s) };
   };
+  X.off = al => al === 3 ? 0 : (al || 0) / 2;                         // de que lado o texto cresce
   X.pad = it => it.s * .22;                                          // letras cursivas passam um pouco da própria caixa
-  X.paint = (it, g) => { const d = def(it.f), lh = d[3] * it.s, y0 = (lh - (d[4] + d[5]) * it.s) / 2 + d[4] * it.s; g.font = css(it, it.s); g.fillStyle = it.c; g.textBaseline = 'alphabetic'; g.textAlign = ['left', 'center', 'right'][it.al || 0]; const x = [0, it.w / 2, it.w][it.al || 0]; it.ln.forEach((t, i) => g.fillText(t, x, i * lh + y0)); };
+  X.paint = (it, g) => { const d = def(it.f), lh = d[3] * it.s, y0 = (lh - (d[4] + d[5]) * it.s) / 2 + d[4] * it.s; g.font = css(it, it.s); g.fillStyle = it.c; g.textBaseline = 'alphabetic'; g.textAlign = ['left', 'center', 'right', 'left'][it.al || 0]; const x = it.w * X.off(it.al); it.ln.forEach((t, i) => {
+    const y = i * lh + y0, ws = it.al === 3 && !it.pe?.includes(i) ? t.trim().split(/\s+/) : 0; if (!(ws.length > 1)) return g.fillText(t, x, y);
+    const l = ws.map(k => g.measureText(k).width), gap = (it.w - l.reduce((a, b) => a + b, 0)) / (ws.length - 1); let at = 0; ws.forEach((k, j) => { g.fillText(k, at, y); at += l[j] + gap; }); }); };
 
   /* ---------- tela de escrita: o teclado do celular não cobre nada, porque tudo se ajusta à área visível ---------- */
+  X.aligns = (get, set, keep = b => b) => { const w = el('div', { class: 'tal', role: 'group', 'aria-label': 'Alinhar texto' }, ...[['txL', 'à esquerda'], ['txC', 'ao centro'], ['txR', 'à direita'], ['txJ', 'justificado']].map(([ic, n], i) => keep(btn(ic, 'Texto ' + n, () => { set(i); w.look(); })))); w.look = () => [...w.children].forEach((b, i) => { b.classList.toggle('act', i === get()); b.setAttribute('aria-pressed', i === get()); }); w.look(); return w; };
   let cur = null; X.isOpen = () => !!cur; X.finish = () => cur?.done(true);
   X.open = (it, paper, done) => {                                    // it: { txt, f, b, al, c, wr? }; done(novo | null)
     if (cur) cur.done(true); const T = F.tray, st = { txt: '', f: 'caveat', b: 0, al: 0, ...it }, ta = el('textarea', { class: 'txa', rows: '1', spellcheck: 'false', placeholder: 'Escreva aqui', 'aria-label': 'Texto', autocapitalize: 'sentences' }); ta.value = st.txt;
     const mid = el('div', { class: 'txm' }, ta), strip = el('div', { class: 'txf', role: 'group', 'aria-label': 'Fonte' }), cols = el('div', { class: 'txc', role: 'group', 'aria-label': 'Cor do texto' });
     const keep = b => { b.addEventListener('pointerdown', e => e.preventDefault()); return b; };     // tocar nos botões não fecha o teclado
-    const AL = [['left', 'M4 6h16M4 11h10M4 16h13M4 21h8'], ['center', 'M4 6h16M7 11h10M5.500 16h13M8 21h8'], ['right', 'M4 6h16M10 11h10M7 16h13M12 21h8']], svg = d => `<svg viewBox="0 0 24 26" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
-    const al = keep(el('button', { type: 'button', class: 'ib', onclick: () => { st.al = (st.al + 1) % 3; look(); } })), bo = keep(el('button', { type: 'button', class: 'ib', 'aria-label': 'Negrito', title: 'Negrito', html: '<b style="font:800 19px Inter">N</b>', onclick: () => { st.b = st.b ? 0 : 1; look(); } }));
+    const al = X.aligns(() => st.al, i => { st.al = i; look(); }, keep), bo = keep(el('button', { type: 'button', class: 'ib', 'aria-label': 'Negrito', title: 'Negrito', html: '<b style="font:800 19px Inter">N</b>', onclick: () => { st.b = st.b ? 0 : 1; look(); } }));
     const box = el('div', { id: 'txt', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Escrever texto', style: `--pp:${paper}` }, el('div', { class: 'txt' }, el('div', { class: 'gl' }, btn('x', 'Cancelar', () => cur.done(false))), el('div', { class: 'gl' }, al, bo), el('div', { class: 'gl fl' }, btn('check', 'Concluir', () => cur.done(true)))), mid, el('div', { class: 'txb' }, cols, strip));
     const size = () => { const a = mid.clientWidth - 32, big = innerWidth < 700 ? 30 : 38; st.px = st.wr ? Math.min(big, a / st.wr) : big; ta.style.width = (st.wr ? st.wr * st.px : a) + 'px'; }, grow = () => { ta.style.height = '0'; ta.style.height = Math.min(ta.scrollHeight, mid.clientHeight - 8) + 'px'; };
-    const look = async () => { al.innerHTML = svg(AL[st.al][1]); const n = 'Alinhar: ' + ['à esquerda', 'ao centro', 'à direita'][st.al]; al.title = n; al.setAttribute('aria-label', n); bo.classList.toggle('act', !!st.b); bo.setAttribute('aria-pressed', !!st.b); for (const b of strip.children) { const on = b.dataset.f === st.f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } for (const b of cols.children) b.classList.toggle('on', b.title === st.c); size(); ta.style.color = st.c; ta.style.caretColor = st.c; ta.style.textAlign = AL[st.al][0]; ta.style.font = css(st, st.px); ta.style.lineHeight = def(st.f)[3]; grow(); await X.load(st.f, st.b); grow(); };
+    const look = async () => { al.look(); bo.classList.toggle('act', !!st.b); bo.setAttribute('aria-pressed', !!st.b); for (const b of strip.children) { const on = b.dataset.f === st.f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } for (const b of cols.children) b.classList.toggle('on', b.title === st.c); size(); ta.style.color = st.c; ta.style.caretColor = st.c; ta.style.textAlign = ['left', 'center', 'right', 'justify'][st.al]; ta.style.font = css(st, st.px); ta.style.lineHeight = def(st.f)[3]; grow(); await X.load(st.f, st.b); grow(); };
     for (const id of X.order) { X.load(id); strip.append(keep(el('button', { type: 'button', 'data-f': id, title: X.fonts[id][0], style: `font-family:"${fam(id)}",sans-serif`, onclick: () => { st.f = id; look(); } }, X.fonts[id][0]))); }
     for (const c of [...new Set([st.c, ...(T.pals[T.pal] || T.pals[0]).c, ...T.recents])].slice(0, 14)) cols.append(keep(el('button', { type: 'button', class: 'cw', title: c, 'aria-label': 'Cor ' + c, style: `--c:${c}`, onclick: () => { st.c = c; look(); } })));
     const vv = window.visualViewport, fit = () => { if (vv) { box.style.top = vv.offsetTop + 'px'; box.style.height = vv.height + 'px'; } size(); grow(); };
