@@ -19,7 +19,7 @@
   /* ---------- geometria da vista ---------- */
   const layout = () => {
     W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2.5); const { land, small, wide } = F.scr(), tray = !document.body.classList.contains('notray'), pan = F.layers?.on; let l = 58, q = 58, top = 18, bot = !tray ? 18 : H < 960 ? wide ? 138 : 164 : 18;
-    if (land) { l = tray ? 126 : 12; q = pan ? 250 : tray ? 126 : 12; top = bot = 8; } else if (small) { l = q = 8; top = pan ? 76 : 124; bot = tray ? 186 : 18; if (pan) { const h = clamp(H - 76 - (W - 16) * PH / PW - 26, 236, 460); root.parentNode.style.setProperty('--lh', h + 'px'); bot = h + 18; } } else if (pan) q = 330;
+    if (land) { l = tray ? 126 : 12; q = pan ? 250 : tray ? 126 : 12; top = bot = 8; } else if (small) { l = q = 8; top = pan ? 76 : 124; bot = tray ? 166 : 18; if (pan) { const h = clamp(H - 76 - (W - 16) * PH / PW - 26, 236, 460); root.parentNode.style.setProperty('--lh', h + 'px'); bot = h + 18; } } else if (pan) q = 330;
     const s = Math.max(.05, Math.min((W - l - q) / PW, (H - top - bot) / PH)); fit = { s, x: l + (W - l - q - PW * s) / 2, y: top + (H - top - bot - PH * s) / 2 };
   };
   /* a tela girou ou mudou de tamanho: mantém o ponto do desenho que estava no centro e o zoom relativo */
