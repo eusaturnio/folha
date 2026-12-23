@@ -136,20 +136,22 @@
   addEventListener('visibilitychange', () => { if (document.hidden && E.page) { flushWet(); saveRec.flush(); if (need) E.save(); } }); addEventListener('pagehide', () => { flushWet(); saveRec.flush(); });
 
   /* ---------- entrada ---------- */
+  const zoomed = () => E.v.s > fit.s * 1.04;
   const inside = ([x, y], m = 0) => x >= -m && y >= -m && x <= PW + m && y <= PH + m;
   function down(e) {
     if (F.mode !== 'edit' || swapping || e.target.closest('#sbar,#zoom,#ruler')) return; root.focus({ preventScroll: true }); if (e.pointerType === 'pen') E.pen = true; try { root.setPointerCapture(e.pointerId); } catch (x) { } ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.pointerType, t0: e.timeStamp });
     const touches = [...ptr.values()].filter(p => p.t === 'touch'); if (touches.length > 1) { if (act && act.k !== 'pinch') abort(); if (!act) startPinch(e); act && (act.n = Math.max(act.n || 0, touches.length)); return; } if (act) return;
     const p = toPage(e), tool = T.cur();
-    if (space || e.button === 1 || (e.pointerType === 'touch' && E.pen && !E.fingers)) { act = { k: 'pan', id: e.pointerId, x: e.clientX, y: e.clientY, v: { ...E.v } }; return hold(e, p); } if (e.button === 2 || (e.ctrlKey && e.pointerType === 'mouse' && /Mac/.test(navigator.platform))) { ptr.delete(e.pointerId); const it = E.itemAt(...p, 4); return it && !it.lock ? E.sel?.set.has(it) || E.select([it]) : inside(p) && holdMenu(e, p, it); }
+    if (space || e.button === 1 || (e.pointerType === 'touch' && E.pen && !E.fingers && !(T.isLoose() && !zoomed())) || (T.isLoose() && zoomed() && !E.sel)) { act = { k: 'pan', id: e.pointerId, x: e.clientX, y: e.clientY, v: { ...E.v } }; return hold(e, p); } if (e.button === 2 || (e.ctrlKey && e.pointerType === 'mouse' && /Mac/.test(navigator.platform))) { ptr.delete(e.pointerId); const it = E.itemAt(...p, 4); return it && !it.lock ? E.sel?.set.has(it) || E.select([it]) : inside(p) && holdMenu(e, p, it); }
     if (pick) return void (act = { k: 'pick', id: e.pointerId }, pickAt(e)); if (E.sel) { if (E.sel.more) return void (act = { ...lasso(e, p), more: true, tol: e.pointerType === 'mouse' ? 7 : 16 }); if (e.shiftKey && !E.sel.lock) { const it = E.itemAt(...p); if (it && !it.lock && !E.sel.set.has(it)) return E.select([...E.sel.set, it]); } const u = endAt(e); if (u) return startEnd(e, u); const h = handleAt(e); if (h) return startXform(e, h, p); E.deselect(); if (T.tool !== 'tesoura' && T.tool !== 'mao') act = { k: 'none', id: e.pointerId }; }
     if (act) return hold(e, p); if (!inside(p, T.tool === 'tesoura' || T.tool === 'mao' || T.tool === 'balde' ? 0 : 6) && !sharpOn) { act = { k: 'turn', id: e.pointerId, x: e.clientX, dir: e.clientX < W / 2 ? -1 : 1, on: false }; return; }
+    if (T.isLoose()) { act = { k: 'turn', id: e.pointerId, x: e.clientX, y: e.clientY, dir: 0, p, on: false }; return hold(e, p); }
     if (!usable()) return; if (B.all[T.tool]) startStroke(e, p, tool); else if (T.tool === 'borracha') startErase(e, p, tool); else if (T.tool === 'mistura') startBlend(e, p, tool); else if (T.tool === 'balde') act = { k: 'fill', id: e.pointerId, p: [...p], tool }; else if (T.tool === 'formas') startShape(e, p, tool); else if (T.tool === 'mao') { const it = E.itemAt(...p, e.pointerType === 'mouse' ? 7 : 16); if (it) { E.select([it]); if (!it.lock) startXform(e, 'mv', p); } else act = lasso(e, p); } else if (T.tool === 'tesoura') act = lasso(e, p); else if (T.tool === 'texto') act = { k: 'text', id: e.pointerId, p, x: e.clientX, y: e.clientY };
     hold(e, p);
   }
   /* segurar o toque parado: sobre um objeto, seleciona; num ponto vazio (ou sobre algo bloqueado), abre as opções de colar */
   function hold(e, p) {
-    if (!act || e.pointerType === 'mouse' || !['stroke', 'erase', 'blend', 'shape', 'lasso', 'text', 'fill', 'pan', 'none'].includes(act.k)) return; const a = act, id = e.pointerId;
+    if (!act || e.pointerType === 'mouse' || !['stroke', 'erase', 'blend', 'shape', 'lasso', 'text', 'fill', 'pan', 'none', 'turn'].includes(act.k)) return; const a = act, id = e.pointerId;
     a.hold = setTimeout(() => {
       const q = ptr.get(id); if (act !== a || !q || Math.hypot(q.x - q.x0, q.y - q.y0) > 9) return; const it = E.itemAt(...p, 14); if (!it && !inside(p)) return; abort(); ptr.clear(); navigator.vibrate?.(12); if (it && !it.lock) E.select([it]); else holdMenu(e, p, it);
     }, 620);
@@ -165,7 +167,7 @@
       case 'stroke': for (const c of evs) strokeTo(c); schedule(); break; case 'erase': for (const c of evs) eraseTo(c); lensAt(e); break; case 'blend': for (const c of evs) blendTo(c); break;
       case 'shape': shapeTo(e, evs); break; case 'pan': setView(bound({ s: act.v.s, x: act.v.x + e.clientX - act.x, y: act.v.y + e.clientY - act.y })); break; case 'pick': pickAt(e); break;
       case 'lasso': case 'fill': { const p = toPage(e); if (act.k === 'lasso' && !act.more) lensAt(e); if (act.o) { const [x, y] = act.o; let dx = clamp(p[0], 0, PW) - x, dy = clamp(p[1], 0, PH) - y; if (e.shiftKey) { const d = Math.min(Math.abs(dx), Math.abs(dy)); dx = d * Math.sign(dx); dy = d * Math.sign(dy); } act.p = [x, y, x + dx, y, x + dx, y + dy, x, y + dy]; drawLasso(act.p); break; } const a = act.p, n = a.length; if (Math.hypot(p[0] - a[n - 2], p[1] - a[n - 1]) > 2.5 / E.v.s) a.push(...p); if (act.k === 'lasso' || T.cur().tip === 1 || spread(a) > 26 / E.v.s) drawLasso(a, act.k === 'fill' ? T.color : null); break; }
-      case 'end': moveEnd(e); break; case 'xform': xform(e); break; case 'turn': { const dx = e.clientX - act.x; if (!act.on && Math.abs(dx) > 14) { act.on = true; F.emit('scrub', 'start'); } if (act.on) F.emit('scrub', 'move', dx / (PW * E.v.s)); break; }
+      case 'end': moveEnd(e); break; case 'xform': xform(e); break; case 'turn': { const dx = e.clientX - act.x; if (!act.on && Math.abs(dx) > 14 && (act.dir || Math.abs(dx) > Math.abs(e.clientY - act.y))) { clearTimeout(act.hold); act.on = true; F.emit('scrub', 'start'); } if (act.on) F.emit('scrub', 'move', dx / (PW * E.v.s)); break; }
     }
   }
   function up(e) { document.body.classList.remove('under');
@@ -174,7 +176,7 @@
       case 'stroke': endStroke(e); break; case 'erase': act = null; lensOff(); endErase(a); break; case 'blend': act = null; if (a.it.subs[0].p.length > 3) { commit([...items(), a.it]); if (a.guard) LL = null; if (building) rebuild(); } else rebuild(); break; case 'shape': endShape(a); break; case 'pick': act = null; pick = false; $('#loupe')?.remove(); if (a.c) { T.use(a.c); } cursor(); break;
       case 'lasso': act = null; lensOff(); ov.replaceChildren(); if (a.more) return endMore(a); endLasso(a.p, a.o && a.p.length > 2); break; case 'fill': act = null; ov.replaceChildren(); (a.tool.tip === 1 || spread(a.p) > 26 / E.v.s) ? freeFill(a.p, a.tool) : fillAt(a.p[0], a.p[1], a.tool); break; case 'end': act = null; endEnd(a); break; case 'xform': { act = null; if (a.txt) { replaceSel(() => a.txt); break; } const o = E.sel?.one, n = performance.now(); if (!a.mv && a.h === 'mv' && o?.t === 'text' && (T.tool === 'texto' || n - (E.tapT || 0) < 420)) wantText({ it: o }); E.tapT = a.mv ? 0 : n; endXform(); break; }
       case 'text': act = null; if (Math.hypot(e.clientX - a.x, e.clientY - a.y) < 14) { const it = E.itemAt(...a.p, e.pointerType === 'mouse' ? 4 : 10); wantText(it?.t === 'text' && !it.lock ? { it } : { p: a.p }); } break;
-      case 'turn': act = null; if (a.on) F.emit('scrub', 'end', (e.clientX - a.x) / (PW * E.v.s)); else F.emit('turn', a.dir); break; default: act = null;
+      case 'turn': act = null; if (a.on) F.emit('scrub', 'end', (e.clientX - a.x) / (PW * E.v.s)); else if (a.dir) F.emit('turn', a.dir); else if (!E.looseTip && Math.hypot(e.clientX - a.x, e.clientY - a.y) < 10 && E.itemAt(...a.p, 8)) { E.looseTip = true; F.toast('Para selecionar, escolha o laço ou o retângulo.', 'Selecionar', () => T.pick('mao')); } break; default: act = null;
     }
   }
   const cancelPtr = e => { ptr.delete(e.pointerId); if (act?.k === 'turn' && act.on) F.emit('scrub', 'end', 0); if (act && act.k !== 'pinch') abort(); else act = null; };
@@ -191,7 +193,7 @@
   E.itemAt = (x, y, tol = 7) => { flushWet(); for (const t of tol > 5 ? [5, tol] : [tol]) for (let i = items().length - 1; i >= 0; i--) if (R.hit(items()[i], x, y, t / E.v.s, true)) return items()[i]; return null; };
 
   /* ---------- cursor ---------- */
-  const cursor = () => { root.style.cursor = space ? 'grab' : pick ? 'crosshair' : ''; cur.style.opacity = 0; root.dataset.tool = T.tool; };
+  const cursor = () => { root.style.cursor = space || T.isLoose() ? 'grab' : pick ? 'crosshair' : ''; cur.style.opacity = 0; root.dataset.tool = T.tool; };
   /* ao desenhar perto dos controles, eles somem e deixam o traço passar por baixo */
   const near2 = e => { const t = $('#tray')?.getBoundingClientRect(); document.body.classList.toggle('under', !!t && (e.clientY > t.top - 34 && e.clientX > t.left - 34 && e.clientX < t.right + 34 || e.clientY < 96)); };
   function showCur(e) { if (act && act.k !== 'pinch') near2(e); const t = T.cur(), big = ['borracha', 'mistura', 'aquarela', 'pintura', 'marcador', 'marcatexto', 'pincel', 'cera'].includes(t.id), d = (t.size || 6) * E.v.s; const on = !pick && !space && (big && d > 9) && inside(toPage(e), 0) && !E.sel; root.classList.toggle('ring', on); cur.style.opacity = on ? 1 : 0; if (on) cur.style.cssText += `;width:${d}px;height:${d}px;transform:translate(${e.clientX - d / 2}px,${e.clientY - d / 2}px)`; }
