@@ -5,7 +5,8 @@
   const mode = m => { F.mode = m; if (m !== 'edit') document.body.classList.remove('zoomed'); document.body.dataset.mode = m; if (m !== 'edit') { T.closePop(); T.closeSheet(); } if (['library', 'book', 'grid', 'edit'].includes(m)) queueMicrotask(() => F.web?.track()); };
   A.idx = () => clamp(Math.round(S.pos), 0, (A.book?.pages.length || 1) - 1);
   A.page = async id => { if (E.page?.id === id) return E.page; if (pages.has(id)) return pages.get(id); const p = await DB.get('pages', id); if (p) pages.set(id, p); return p; };
-  S.pageCanvas = async id => { const c = F.cv(1200, 900), g = c.getContext('2d'), t = await DB.get('thumbs', id); if (t) { g.drawImage(await F.loadImg(t.blob), 0, 0, 1200, 900); return c; } const p = await A.page(id); if (!p) { g.fillStyle = '#f7f5f1'; g.fillRect(0, 0, 1200, 900); return c; } await F.readyPage(p); F.drawPaper(g, p.paper, .75); return c; };
+  const rawPage = async id => { const c = F.cv(1200, 900), g = c.getContext('2d'), t = await DB.get('thumbs', id); if (t) { g.drawImage(await F.loadImg(t.blob), 0, 0, 1200, 900); return c; } const p = await A.page(id); if (!p) { g.fillStyle = '#f7f5f1'; g.fillRect(0, 0, 1200, 900); return c; } await F.readyPage(p); F.drawPaper(g, p.paper, .75); return c; };
+  S.pageCanvas = async id => F.filmed(await rawPage(id), F.lib.filmOf(id));
 
   /* ---------- transições ---------- */
   A.openBook = async (b, k) => { if (busy || F.mode !== 'library') return; busy = true; L.closeSheet(); const i = S.books.indexOf(b); if (Math.round(S.target) !== i) S.focus(i); A.book = b; b.opened = Date.now(); L.saveBook(b); mode('opening'); await S.openBook(b.id, k ?? b.last ?? 0); mode('book'); busy = false; L.paint(); };
@@ -14,7 +15,7 @@
   A.enter = async k => {
     if (busy || !A.book) return; busy = true; const b = A.book, g = F.mode === 'grid'; k = clamp(k, 0, b.pages.length - 1); if (g) { S.pos = k; S.pagesChanged(k); showGL(); $('#grid').classList.remove('in'); } mode('opening'); if (Math.abs(S.pos - k) > .01) await S.go(k); const p = await A.page(b.pages[k]); const zoom = S.zoomIn(E.rect()); await zoom; F.mode = 'edit'; await E.open(p); mode('edit'); await F.wait(60); hideGL(); busy = false; b.last = k; b.opened = Date.now(); L.saveBook(b); chrome();
   };
-  const texNow = () => { S.setPageTexture(E.page.id, E.snapshot(1600)); };
+  const texNow = () => { S.setPageTexture(E.page.id, F.filmed(E.snapshot(1600), A.book?.film)); };
   A.leave = async () => {
     if (busy) { if (F.mode === 'edit') setTimeout(A.leave, 70); return; } if (F.mode !== 'edit') return; busy = true; E.flush(); E.deselect(true); const v = E.v, p = E.page; await new Promise(r => requestAnimationFrame(r)); texNow(); const rect = { x: v.x, y: v.y, w: F.PW * v.s, h: F.PH * v.s }; S.flat = 1; S.rect = rect; S.pos = A.book.pages.indexOf(p.id); showGL(); mode('closing'); await S.zoomOut(rect); await E.save(); pages.set(p.id, p); E.page = null; mode('book'); busy = false; L.paint();
   };
