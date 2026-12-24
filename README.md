@@ -4,9 +4,15 @@
 
 ![Biblioteca de cadernos do Folha](icons/capa.jpg)
 
-Cadernos 3D que abrem e folheiam com páginas que se curvam. São 12 instrumentos de desenho, cada um com o próprio traço, além de borracha, esfuminho, tesoura, formas, régua, imagens e modelos de papel. Cada caderno pode ter uma película fosca, com acabamento de foto revelada. As páginas aceitam camadas com opacidade, grupos e mesclagem. Dá para escrever textos com 22 fontes, nove delas com jeito de caneta, suavizar a escrita à mão e copiar objetos entre páginas, colar textos e imagens de outros aplicativos. A tesoura recorta o objeto selecionado, à mão livre ou em retângulo e faz adesivos com contorno. Guias com ímã mostram o meio da página e de cada folha, e o menu Alinhar iguala tamanhos e espaços. Dá para juntar as pontas de um traço, bloquear objetos, exportar em PNG e PDF e usar sem internet.
+Cadernos 3D que abrem e folheiam com páginas que se curvam. São 12 instrumentos de desenho, cada um com o próprio traço, além de borracha, esfuminho, tesoura, formas, régua, imagens, papéis e linhas. Cada caderno pode ter um de nove acabamentos de papel, do fosco ao vegetal, com intensidade ajustável. As páginas aceitam camadas com opacidade, grupos e mesclagem. Dá para escrever textos com 22 fontes, nove delas com jeito de caneta, suavizar a escrita à mão e copiar objetos entre páginas, colar textos e imagens de outros aplicativos. A tesoura recorta o objeto selecionado, à mão livre ou em retângulo e faz adesivos com contorno. Guias com ímã mostram o meio da página e de cada folha, e o menu Alinhar iguala tamanhos e espaços. Dá para juntar as pontas de um traço, bloquear objetos, exportar em PNG e PDF e usar sem internet.
 
-Aplicativo web estático: não há servidor, conta nem etapa de compilação. Os cadernos ficam no navegador de quem usa.
+Aplicativo web estático: não há servidor nem etapa de compilação. Os cadernos ficam no navegador de quem usa e não é preciso ter conta.
+
+## Google Drive
+
+Quem quiser pode ligar o Folha ao próprio Google Drive, em **Armazenamento e sincronização**, para ter os mesmos cadernos em vários aparelhos. O Folha pede só a permissão `drive.file`, que alcança apenas os arquivos criados por ele. A conexão usa um ID de cliente do Google, colado uma vez em cada aparelho. O painel mostra como conseguir.
+
+Arquitetura, limites e resultados dos testes: [docs/SINCRONIZACAO.md](docs/SINCRONIZACAO.md).
 
 ## Publicação
 
@@ -18,11 +24,11 @@ Envie **o conteúdo desta pasta** para qualquer hospedagem de arquivos estático
 
 Nesse caso, troque o endereço em `og:image`, no `index.html`, pelo do seu site.
 
-Ao publicar uma alteração, mude o número em `const V = 'folha-3'` no `sw.js`: quem já usa recebe o aviso "Há uma versão nova".
+Ao publicar uma alteração, aumente o número em `const V = 'folha-30'` no `sw.js`: quem já usa recebe o aviso "Há uma versão nova".
 
 ## Usar sem hospedar
 
-Abra `index.html` com dois cliques. Tudo funciona, menos a instalação.
+Abra `index.html` com dois cliques. Tudo funciona, menos a instalação e a sincronização com o Google Drive.
 
 ## Arquivos
 
@@ -37,6 +43,10 @@ Abra `index.html` com dois cliques. Tudo funciona, menos a instalação.
 | `js/library.js` | Biblioteca, busca, capas, papéis, exportação |
 | `js/web.js`, `sw.js`, `manifest.webmanifest` | Endereços, botão Voltar, instalação, uso sem internet, aviso de duas abas |
 | `js/store.js` | IndexedDB, projeto `.json`, PDF |
+| `js/mescla.js`, `js/local.js`, `js/cofre.js`, `js/drive.js`, `js/google.js`, `js/sinc.js`, `js/copias.js`, `js/nuvem.js` | Lixeira, versões, backups e sincronização com o Google Drive |
+| `google.html`, `js/google-base.js`, `js/google-volta.js` | Página de volta da entrada no Google |
+| `js/finish.js` | Estilo de papel: os nove acabamentos |
+| `js/smooth.js` | Escrita suave |
 | `js/papers.js`, `js/covers.js` | Papéis e estampas de capa |
 | `js/demo.js` | Cadernos de exemplo do primeiro acesso |
 | `vendor/` | Three.js 0.159 (MIT) e fonte Schibsted Grotesk e Inter (OFL), locais. Licenças em `vendor/LICENCAS.txt` |

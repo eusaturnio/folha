@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' file:; connect-src 'self' file: blob: data: https://www.googleapis.com https://oauth2.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Folha: cadernos de desenho</title>
 <meta name="claude:search" content="Aplicativo de cadernos de desenho em português. Mostra uma biblioteca de cadernos 3D que abrem, folheiam com páginas curvas e se aproximam até virar a tela de desenho, com lápis, cera, tinteiro, aquarela, tesoura, paletas e papéis. Caderno de esboços, sketchbook, app de desenho com visual de aplicativo iOS.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -14,12 +15,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Folha">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" media="(prefers-color-scheme:light)" content="#f7f7fa">
 <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#141418">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='21' height='26' rx='4' fill='%23d9553f'/%3E%3Cpath d='M6 7a4 4 0 014-4h2v26h-2a4 4 0 01-4-4z' fill='%232a2630'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/nuvem.css">
 </head>
 <body data-mode="busy">
 <div id="wall"></div>
@@ -32,13 +34,21 @@
 <script src="vendor/three.min.js"></script>
 <script src="js/util.js"></script>
 <script src="js/store.js"></script>
+<script src="js/mescla.js"></script>
+<script src="js/cofre.js"></script>
+<script src="js/local.js"></script>
+<script src="js/drive.js"></script>
+<script src="js/google.js"></script>
+<script src="js/sinc.js"></script>
+<script src="js/copias.js"></script>
 <script src="js/papers.js"></script>
-<script src="js/film.js"></script>
+<script src="js/finish.js"></script>
 <script src="js/covers.js"></script>
 <script src="js/brushes.js"></script>
 <script src="js/render.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/theme.js"></script>
+<script src="js/smooth.js"></script>
 <script src="js/tray.js"></script>
 <script src="js/join.js"></script>
 <script src="js/align.js"></script>
@@ -49,5 +59,6 @@
 <script src="js/demo.js"></script>
 <script src="js/main.js"></script>
 <script src="js/web.js"></script>
+<script src="js/nuvem.js"></script>
 </body>
 </html>
