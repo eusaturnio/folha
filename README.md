@@ -10,7 +10,7 @@ Aplicativo web estático: não há servidor nem etapa de compilação. Os cadern
 
 ## Google Drive
 
-Quem quiser pode ligar o Folha ao próprio Google Drive, em **Armazenamento e sincronização**, para ter os mesmos cadernos em vários aparelhos. O Folha pede só a permissão `drive.file`, que alcança apenas os arquivos criados por ele. A conexão usa um ID de cliente do Google, colado uma vez em cada aparelho. O painel mostra como conseguir.
+Quem quiser pode ligar o Folha ao próprio Google Drive, em **Armazenamento e sincronização**, para ter os mesmos cadernos em vários aparelhos. O Folha pede só a permissão `drive.file`, que alcança apenas os arquivos criados por ele. Basta tocar em **Entrar com Google** em cada aparelho, com a mesma conta. O ID de cliente deste site já vem no código (`CLIENT`, em `js/google.js`); ele não é secreto. Para publicar o Folha em outro endereço, troque pelo seu.
 
 Arquitetura, limites e resultados dos testes: [docs/SINCRONIZACAO.md](docs/SINCRONIZACAO.md).
 
