@@ -94,6 +94,7 @@
     x: 'M5 5l14 14M19 5L5 19', plus: 'M12 4v16M4 12h16', trash: 'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5',
     dots: 'M5 12h.01M12 12h.01M19 12h.01', share: 'M12 15V3M7.5 7.5L12 3l4.500 4.500M5 13v7h14v-7', undo: 'M8 5L4 9l4 4M4 9h10a5.500 5.500 0 010 11h-3', redo: 'M16 5l4 4-4 4M20 9H10a5.500 5.500 0 000 11h3',
     search: 'M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L21 21', menu: 'M4 7h16M4 12h16M4 17h16', tune: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 5.800v4.400M9 13.800v4.400',
+    sound: 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 010 6M18.200 6.300a8 8 0 010 11.400',
     star: 'M12 3.500l2.600 5.600 6 .7-4.500 4.100 1.200 6L12 16.900 6.700 19.900l1.200-6L3.400 9.800l6-.7z', copy: 'M9 7.500h10.500v13H9zM6 16.500H4.500v-13H15V5M12 12h4.500M12 16h4.500', row: 'M3 7h3v10H3zM8.500 5h7v14h-7zM18 7h3v10h-3z', grid: 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z',
     shelf: 'M4 4v15M8 4v15M12 4v15M15.500 5l4 13.500M3 21h18', book: 'M12 6.500C9.500 4.500 6 4.500 3.500 5.500v13c2.500-1 6-1 8.500 1 2.500-2 6-2 8.500-1v-13c-2.500-1-6-1-8.500 1zM12 6.500v13', pen: 'M4 20l1-5L16 4l4 4L9 19z', pick: 'M4 20l1-4 8-8 3 3-8 8zM12 6l6 6M14.500 7.500l3-3a2 2 0 013 3l-3 3',
     lasso: 'M12 3.500c5 0 8.800 2.600 8.800 6s-3.800 6-8.800 6-8.800-2.600-8.800-6 3.800-6 8.800-6zM7.200 14.600c-2.600.6-2.700 3.800-.2 3.900 2.200.1 2.700-2.200.9-3.600M8.200 18c.3 1.600-.8 2.900-2.700 2.900', rect: 'M3.500 7.500v-3h3.500M17 4.500h3.500v3M20.500 16.500v3H17M7 19.500H3.500v-3M10.500 4.500h3M10.500 19.500h3M3.500 10.700v2.600M20.500 10.700v2.600',
@@ -1673,6 +1674,81 @@
   R.walkShape = (s, p) => { const a = s.k === 'ellipse' ? shapePts(s) : [...s.pts], o = []; if (s.k === 'ellipse' || s.k === 'poly') a.push(a[0], a[1]); const dense = s.k === 'ellipse' || s.k === 'curve'; for (let i = 0; i < a.length; i += 2) { if (dense || !i) { o.push(a[i], a[i + 1], p); continue; } const x0 = a[i - 2], y0 = a[i - 1], n = 14; for (let j = 1; j <= n; j++) { o.push(x0 + (a[i] - x0) * j / n, y0 + (a[i + 1] - y0) * j / n, p); } o.push(a[i], a[i + 1], p); } if (s.heads) { const n = a.length, x = a[n - 2], y = a[n - 1], g = Math.atan2(y - a[n - 3], x - a[n - 4]), L = Math.min(60, Math.hypot(x - a[0], y - a[1]) * .25); return [o, [x - Math.cos(g - .5) * L, y - Math.sin(g - .5) * L, p, x, y, p, x, y, p, x - Math.cos(g + .5) * L, y - Math.sin(g + .5) * L, p]]; } return [o]; };
 })();
 ;
+/* ===== js/sons.js ===== */
+/* Folha — sons do caderno: abrir, fechar, virar a folha e rasgar. Nenhuma gravação: tudo é calculado aqui, na primeira vez que toca. */
+(function () {
+  const F = window.Folha, Z = F.sons = { on: true }, TAU = Math.PI * 2, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  /* ---------- oficina ---------- */
+  const dice = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const filt = sr => { let a = 0, b = 0, g = 0, k = 1, d = 1; const o = { lo: 0, bp: 0, hi: 0, set(f, q) { g = Math.tan(Math.PI * Math.min(f, sr * .45) / sr); k = 1 / q; d = 1 / (1 + g * (g + k)); return o; }, go(x) { const v1 = d * (a + g * (x - b)), v2 = b + g * v1; a = 2 * v1 - a; b = 2 * v2 - b; o.lo = v2; o.bp = v1 * k; o.hi = x - k * v1 - v2; return o; } }; return o; };
+  const hump = (t, a, p, z) => t <= a || t >= z ? 0 : t < p ? sm(a, p, t) : 1 - sm(p, z, t);
+  /* papel em movimento: ar (ruído que varre), fibra (o volume treme) e estalos miúdos */
+  const paper = (o, sr, at, { len, env, f, q = .8, snap = 240, seed, k = 1 }) => {
+    const r = dice(seed), A = filt(sr), B = filt(sr), G = filt(sr).set(55, .7), C = filt(sr).set(4300, 1.3), n = len * sr | 0, i0 = at * sr | 0;
+    for (let i = 0; i < n && i0 + i < o.length; i++) {
+      const t = i / sr, e = env(t); if (!(i & 31)) { const c = f(t); A.set(c, q); B.set(c * 2.1, .7); } const w = r() * 2 - 1, g = .45 + Math.abs(G.go(r() * 2 - 1).lo) * 11, hit = r() < snap * e / sr ? (r() < .5 ? -1 : 1) * (.3 + 1.6 * r() ** 3) : 0;
+      o[i0 + i] += k * e * ((A.go(w).bp * .8 + B.go(w).bp * .28) * g + C.go(hit * 4).bp * .8);
+    }
+  };
+  const thud = (o, sr, at, { f0, f1, body, dec, nz, nf, nd, tick = 0, seed }) => {
+    const r = dice(seed), L = filt(sr).set(nf, .7), H = filt(sr).set(2100, .8), i0 = at * sr | 0; let ph = 0;
+    for (let i = 0; i < .45 * sr && i0 + i < o.length; i++) { const t = i / sr, on = Math.min(1, t / .002); ph += TAU * (f1 + (f0 - f1) * Math.exp(-t / .03)) / sr; const w = r() * 2 - 1; o[i0 + i] += on * (Math.sin(ph) * body * Math.exp(-t / dec) + L.go(w).lo * nz * 2.4 * Math.exp(-t / nd) + H.go(w).bp * tick * Math.exp(-t / .009)); }
+  };
+  const flap = (o, sr, at, len, k, seed, f = 2100) => paper(o, sr, at, { len, seed, k: k * 2.6, snap: 170, f: t => f * (.75 + .6 * hump(t, 0, len * .5, len)), env: t => hump(t, 0, len * .42, len) });
+  const MAKE = {
+    folha: [.56, (o, sr, v) => { const m = 1 + (v - 1.5) * .07; paper(o, sr, 0, { len: .54, seed: 11 + v * 7, f: t => m * (1300 + 2300 * hump(t, .02, .27, .56)), env: t => .42 * hump(t, 0, .055, .17) + hump(t, .07, .25 + v * .012, .5) }); }],
+    pouso: [.2, (o, sr, v) => thud(o, sr, 0, { f0: 190, f1: 118 + v * 8, body: .3, dec: .022, nz: .6, nf: 950 + v * 120, nd: .02, tick: .35, seed: 70 + v })],
+    abrir: [1.15, (o, sr) => {
+      paper(o, sr, 0, { len: .5, seed: 31, k: 1.1, snap: 60, q: 1.6, f: t => 420 + 500 * t, env: t => hump(t, 0, .16, .5) });                 // o tecido da capa dobrando na lombada
+      [[.1, .3, .5], [.25, .3, .75], [.39, .3, .9], [.52, .32, .75], [.67, .34, .5]].forEach(([a, l, k], i) => flap(o, sr, a, l, k, 40 + i, 1900 + i * 160)); thud(o, sr, .8, { f0: 150, f1: 88, body: .5, dec: .05, nz: .5, nf: 520, nd: .035, tick: .12, seed: 47 });
+    }],
+    fechar: [1.15, (o, sr) => {
+      [[0, .3, .4], [.13, .27, .55], [.24, .24, .7], [.34, .22, .8], [.43, .2, .8]].forEach(([a, l, k], i) => flap(o, sr, a, l, k, 50 + i, 2300 - i * 170)); paper(o, sr, .36, { len: .3, seed: 57, k: 2.4, snap: 0, q: .7, f: t => 900 - 1500 * t, env: t => sm(0, .24, t) * (1 - sm(.25, .3, t)) });   // o ar saindo de entre as folhas
+      thud(o, sr, Z.THUD, { f0: 170, f1: 72, body: 1.25, dec: .075, nz: 1.3, nf: 620, nd: .04, tick: .5, seed: 58 });
+    }],
+    rasgar: [.95, (o, sr) => {
+      const r = dice(83), A = filt(sr), B = filt(sr).set(6200, .8), n = o.length; let next = 0, p = 0, amp = 0, fall = .005;                      // o rasgo é uma fileira de fibras arrebentando, cada vez mais depressa
+      const env = t => .55 * hump(t, .0, .05, .16) + sm(.12, .2, t) * (1 - sm(.6, .68, t)) * (.72 + .28 * Math.sin(t * 23 + 1));
+      for (let i = 0; i < n; i++) { const t = i / sr, e = env(t); if (!(i & 31)) A.set(1500 + 3300 * sm(.1, .66, t), .75); if (t >= next) { next = t + (.35 + 1.3 * r()) / (75 + 130 * sm(.1, .65, t)); amp = .3 + .9 * r() * r() + (r() < .12 ? .7 : 0); fall = .0022 + r() * .006; p = 1; } p *= Math.exp(-1 / (sr * fall)); const w = r() * 2 - 1; o[i] += e * (.16 + amp * p) * (A.go(w).bp * 1.5 + B.go(w).bp * .5); }
+      thud(o, sr, .655, { f0: 420, f1: 260, body: .12, dec: .012, nz: .5, nf: 2600, nd: .012, tick: .9, seed: 85 }); paper(o, sr, .68, { len: .26, seed: 86, k: 1, snap: 200, f: t => 2500 - 3000 * t, env: t => hump(t, 0, .06, .26) });
+    }]
+  };
+  Z.THUD = .62; Z.names = Object.keys(MAKE);
+  Z.render = (id, sr, v = 0) => { const [len, fn] = MAKE[id], o = new Float32Array(Math.ceil(len * sr)), L = filt(sr).set(8800, .6), H = filt(sr).set(60, .7); fn(o, sr, v); const w = sr * .04 | 0; let m = 1e-9, e = 0; for (let i = 0; i < o.length; i++) { o[i] = H.go(L.go(o[i]).lo).hi; e += o[i] * o[i]; if ((i + 1) % w === 0) { m = Math.max(m, e / w); e = 0; } }
+    const g = .24 / Math.sqrt(m), z = sr * .012; for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] * g) * Math.min(1, (o.length - i) / z); return o;
+  };                                                                 // iguala o volume pelo trecho mais forte e arredonda os picos
+
+  /* ---------- tocar ---------- */
+  let cx = null, out = null, rest = 0; const store = new Map(), VOL = { folha: .34, pouso: .16, abrir: .42, fechar: .6, rasgar: .5 }, MANY = { folha: 4, pouso: 3 };
+  const buf = (id, v) => { const k = id + v; let b = store.get(k); if (!b) { const d = Z.render(id, cx.sampleRate, v); b = cx.createBuffer(1, d.length, cx.sampleRate); b.getChannelData(0).set(d); store.set(k, b); } return b; };
+  const boot = () => {
+    if (cx) return true; const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; try { cx = new C(); } catch (e) { return false; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { }                                                  // não para a música de quem está ouvindo e respeita o modo silencioso do iPhone
+    out = cx.createGain(); out.connect(cx.destination); const todo = Z.names.flatMap(id => Array.from({ length: MANY[id] || 1 }, (_, v) => [id, v])), go = () => { const j = todo.shift(); if (!j || !cx) return; buf(...j); setTimeout(go, 30); }; setTimeout(go, 120); return true;
+  };
+  const wake = () => { if (!Z.on || !boot()) return; if (cx.state !== 'running') cx.resume().catch(() => { }); nap(); };
+  const nap = () => { clearTimeout(rest); rest = setTimeout(() => { if (cx?.state === 'running') cx.suspend().catch(() => { }); }, 20000); };             // parado, o som não gasta bateria
+  Z.play = (id, { gain = 1, rate = 1, pan = null, from = 0 } = {}) => {
+    if (!Z.on || document.hidden || !boot()) return false; const go = () => {
+      const s = cx.createBufferSource(), g = cx.createGain(), t = cx.currentTime; s.buffer = buf(id, Math.random() * (MANY[id] || 1) | 0); s.playbackRate.value = rate * (.96 + Math.random() * .08); g.gain.value = VOL[id] * gain * (.9 + Math.random() * .2); s.connect(g); let end = g;
+      if (pan && cx.createStereoPanner) { end = cx.createStereoPanner(); end.pan.setValueAtTime(pan[0], t); end.pan.linearRampToValueAtTime(pan[1], t + .42); g.connect(end); } end.connect(out); s.start(0, from); Z.count = (Z.count || 0) + 1; Z.last = id; nap();
+    };
+    if (cx.state === 'running') go(); else { const t = performance.now(); cx.resume().then(() => performance.now() - t < 250 && go()).catch(() => { }); } return true;
+  };
+  /* a folha soa quando sai do lugar e quando pousa do outro lado; passando muitas de uma vez, soa mais leve e mais rápido */
+  let at = 0, up = false, tf = 0; Z.leaf = (was, p) => {
+    if (Math.abs(was - at) > 1 || Math.abs(was - Math.round(was)) < .001) { if (Math.round(was) !== at) up = false; at = Math.round(was); }
+    for (let i = 0; i < 40; i++) {
+      const d = p - at, s = Math.sign(d); if (Math.abs(d) < .04) { up = false; return; } if (Math.abs(d) < .1) return;
+      if (!up) { up = true; const n = performance.now(), gap = n - tf; if (gap > 70) { tf = n; const fast = gap < 420; Z.play('folha', { gain: fast ? .6 : 1, rate: fast ? 1.3 : 1, pan: [.35 * s, -.35 * s] }); } }
+      if (Math.abs(d) < .94) return; at += s; up = false; if (performance.now() - tf > 260) Z.play('pouso', { pan: [-.3 * s, -.3 * s] });
+    }
+  };
+  Z.open = () => Z.play('abrir'); Z.close = () => Z.play('fechar', { from: F.calm ? Z.THUD - .03 : 0 }); Z.tear = () => Z.play('rasgar');
+  Z.set = v => { Z.on = v; F.db.kv('sons', v); if (v) { wake(); Z.play('folha'); } else if (cx) { const c = cx; cx = null; store.clear(); c.close().catch(() => { }); } };
+  Z.init = async () => { Z.on = await F.db.kv('sons') ?? true; for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, wake, true); document.addEventListener('visibilitychange', () => { if (document.hidden) cx?.suspend?.().catch(() => { }); }); };
+})();
+;
 /* ===== js/scene.js ===== */
 /* Folha — cena 3D (Three.js): cadernos, abertura, leque de folhas, virada com curvatura e aproximação até o editor.
    Geometria: caderno fechado = duas capas + lombada + miolo. Aberto = folhas independentes presas na lombada.
@@ -1873,19 +1949,19 @@
     const a = { x: o.x, y: o.y, z: o.z, ry: o.ry, rx: o.rx, sc: o.sc }, b = openEnd(o); o.g.visible = true;
     await F.tween(620, (e, t) => { S.exit = F.ease.in(clamp(t * 1.25, 0, 1)); S.lift = e; const up = Math.sin(t * Math.PI) * 1.2; for (const q of ['x', 'y', 'ry', 'rx', 'sc']) o[q] = lerp(a[q], b[q], e); o.z = lerp(a.z, b.z, e) + up; apply(o); S.dirty = true; });
     S.exit = 1; S.lift = 1; S.leafOn = true; o.f.visible = o.k.visible = o.s.visible = false;
-    await F.tween(980, e => { S.open = e; o.g.visible = e < .035; S.dirty = true; }, t => F.ease.sine(Math.pow(t, .85))); S.open = 1; S.mode = 'book'; S.dirty = true;
+    F.sons.open(); await F.tween(980, e => { S.open = e; o.g.visible = e < .035; S.dirty = true; }, t => F.ease.sine(Math.pow(t, .85))); S.open = 1; S.mode = 'book'; S.dirty = true;
   };
   S.closeBook = async () => {
     const o = S.cur; S.mode = 'closing'; const i = S.books.indexOf(o.b); if (i >= 0) { S.target = S.scroll = i; }
-    await F.tween(720, e => { S.open = 1 - e; o.g.visible = S.open < .035; S.dirty = true; }, t => F.ease.sine(t)); S.leafOn = false; o.f.visible = o.k.visible = o.s.visible = true; clearLeaves(); sizeBook(o); o.g.visible = true;
+    F.sons.close(); await F.tween(720, e => { S.open = 1 - e; o.g.visible = S.open < .035; S.dirty = true; }, t => F.ease.sine(t)); S.leafOn = false; o.f.visible = o.k.visible = o.s.visible = true; clearLeaves(); sizeBook(o); o.g.visible = true;
     const a = openEnd(o), b = i >= 0 ? place(i) : a; await F.tween(600, (e, t) => { S.exit = 1 - F.ease.out(clamp(t * 1.15 - .1, 0, 1)); S.lift = 1 - e; for (const q of ['x', 'y', 'ry', 'rx', 'sc']) o[q] = lerp(a[q], b[q], e); o.z = lerp(a.z, b.z, e) + Math.sin(t * Math.PI) * 1.2; apply(o); S.dirty = true; });
     S.exit = 0; S.lift = 0; S.cur = null; S.mode = 'library'; S.dirty = true;
   };
 
   /* ---------- virar páginas ---------- */
   let flipT = 0; S.max = () => S.cur.b.pages.length - 1;
-  S.go = async (k, ms) => { k = clamp(k, 0, S.max()); const a = S.pos, my = ++flipT, n = Math.abs(k - a); if (n < .001) { S.pos = k; return true; } ms = ms || clamp(480 + n * 170, 380, 1300) * (n < .6 ? .7 : 1); await F.tween(ms, e => { if (my === flipT) { S.pos = lerp(a, k, e); S.dirty = true; } }, F.ease.sine); return my === flipT; };
-  S.scrub = p => { flipT++; const m = S.max(); if (p < 0) p = -.1 * (1 - Math.exp(p * 3)); if (p > m) p = m + .1 * (1 - Math.exp((m - p) * 3)); S.pos = p; S.dirty = true; };
+  S.go = async (k, ms) => { k = clamp(k, 0, S.max()); const a = S.pos, my = ++flipT, n = Math.abs(k - a); if (n < .001) { S.pos = k; return true; } ms = ms || clamp(480 + n * 170, 380, 1300) * (n < .6 ? .7 : 1); await F.tween(ms, e => { if (my === flipT) { const was = S.pos; S.pos = lerp(a, k, e); F.sons.leaf(was, S.pos); S.dirty = true; } }, F.ease.sine); return my === flipT; };
+  S.scrub = p => { flipT++; const m = S.max(); if (p < 0) p = -.1 * (1 - Math.exp(p * 3)); if (p > m) p = m + .1 * (1 - Math.exp((m - p) * 3)); F.sons.leaf(S.pos, p); S.pos = p; S.dirty = true; };
 
   /* ---------- aproximar até a página encaixar no editor ---------- */
   S.zoomIn = async (rect, ms = 520) => { S.rect = rect; const a = S.flat; await F.tween(ms, e => { S.flat = lerp(a, 1, e); S.dirty = true; }); };
@@ -3137,7 +3213,7 @@
 
   const item = (ic, n, fn, cls = '') => el('button', { type: 'button', class: 'mi ' + cls, html: ico(ic, 18), onclick: () => { T.closePop(); fn(); } }, el('span', null, n));
   L.exportMenu = (a, b, i) => T.openPop('ex', a, i != null && item('page', 'Página em PNG', () => L.png(b, i)), item('page', 'Caderno em PDF', () => L.pdf(b)), item('share', 'Projeto editável (.json)', () => L.project([b])), F.nuvem?.canSend() && item('cloud', 'Projeto no Google Drive', () => F.nuvem.sendProject(b)), el('p', { class: 'hint' }, 'O projeto guarda tudo editável e pode ser importado em outro navegador.'));
-  L.menu = a => T.openPop('mm', a, el('p', { class: 'cap' }, 'Ordem em Cadernos'), T.chips(['A minha', 'Por nome'], +(L.base === 'nome'), i => { L.base = i ? 'nome' : 'manual'; F.db.kv('ordem', L.base); L.sort = L.base; L.only = false; L.sync(); S.focus(0); L.paint(); }), el('p', { class: 'cap' }, 'Aparência'), T.chips(['Automática', 'Clara', 'Escura'], ['auto', 'claro', 'escuro'].indexOf(F.theme.pref), i => F.theme.set(['auto', 'claro', 'escuro'][i])), el('hr'), F.nuvem && item('cloud', 'Armazenamento e sincronização', () => F.nuvem.open()), F.nuvem && item('trash', 'Lixeira', () => F.nuvem.bin()), el('hr'), item('down', 'Importar projeto', L.import), item('share', 'Backup da biblioteca', () => L.project(L.books, 'Biblioteca Folha')), item('help', 'Gestos e atalhos', L.help), F.web.canFull() && item('full', 'Tela cheia', F.web.full), F.web.canInstall() && item('down', 'Instalar o Folha', F.web.install));
+  L.menu = a => T.openPop('mm', a, el('p', { class: 'cap' }, 'Ordem em Cadernos'), T.chips(['A minha', 'Por nome'], +(L.base === 'nome'), i => { L.base = i ? 'nome' : 'manual'; F.db.kv('ordem', L.base); L.sort = L.base; L.only = false; L.sync(); S.focus(0); L.paint(); }), el('p', { class: 'cap' }, 'Aparência'), T.chips(['Automática', 'Clara', 'Escura'], ['auto', 'claro', 'escuro'].indexOf(F.theme.pref), i => F.theme.set(['auto', 'claro', 'escuro'][i])), el('label', { class: 'mi tg', html: ico('sound', 18) }, el('span', null, 'Sons do caderno'), el('input', { type: 'checkbox', checked: F.sons.on, onchange: e => F.sons.set(e.target.checked) })), el('hr'), F.nuvem && item('cloud', 'Armazenamento e sincronização', () => F.nuvem.open()), F.nuvem && item('trash', 'Lixeira', () => F.nuvem.bin()), el('hr'), item('down', 'Importar projeto', L.import), item('share', 'Backup da biblioteca', () => L.project(L.books, 'Biblioteca Folha')), item('help', 'Gestos e atalhos', L.help), F.web.canFull() && item('full', 'Tela cheia', F.web.full), F.web.canInstall() && item('down', 'Instalar o Folha', F.web.install));
   L.pageMenu = (a, i) => { const b = F.app.book; T.openPop('pm', a, el('label', { class: 'fld' }, 'Nome da página', (() => { const n = el('input', { type: 'text', maxlength: '60', placeholder: 'Página ' + (i + 1) }); F.app.page(b.pages[i]).then(p => { n.value = p.name; n.onchange = () => { p.name = n.value.trim(); F.db.put('pages', p); F.emit('pagename'); }; }); n.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { n.blur(); T.closePop(); } }; return n; })()), item('star', 'Favoritar ou desfavoritar', async () => { const p = await F.app.page(b.pages[i]); p.fav = !p.fav; F.db.put('pages', p); F.toast(p.fav ? 'Página nos favoritos.' : 'Página fora dos favoritos.'); F.emit('pagename'); }), item('dup', 'Duplicar página', () => F.app.dupPage(i)), item('page', 'Exportar em PNG', () => L.png(b, i)), F.nuvem && F.local.on && item('clock', 'Versões desta página', async () => { if (F.mode === 'edit') await F.app.leave(); F.nuvem.versions(b.pages[i]); }), F.mode === 'edit' && E.hasClip() && item('paste', 'Colar objeto copiado', E.paste), F.mode === 'edit' && item('paste', 'Colar texto ou imagem', () => E.pasteOut()), F.mode === 'edit' && item(E.page.hold ? 'unlock' : 'lock', E.page.hold ? 'Desbloquear página' : 'Bloquear página', () => F.app.hold()), F.mode === 'edit' && item('plus', 'Nova página depois desta', () => F.emit('newpage')), F.mode === 'edit' && E.lockState().free > 0 && item('lock', 'Bloquear desenho atual', () => E.lockAll(true)), F.mode === 'edit' && E.lockState().locked > 0 && item('unlock', 'Desbloquear tudo', () => E.lockAll(false)), F.mode === 'edit' && item('x', 'Limpar página', E.clear), F.mode !== 'edit' && item('brush', 'Editar caderno', () => L.coverSheet(b)), item('trash', 'Excluir página', () => F.app.removePage(i)), F.mode === 'edit' && item('eyeoff', 'Ocultar instrumentos (Q)', () => T.toggle(false)), F.mode === 'edit' && F.web.canFull() && item('full', 'Tela cheia', F.web.full), F.mode === 'edit' && item('help', 'Gestos e atalhos', L.help)); };
 
   /* ---------- exportar / importar ---------- */
@@ -3376,7 +3452,7 @@
   A.addPage = async (at, go) => { const b = A.book, p = F.newPage(b.id, b.paper); await DB.put('pages', p); pages.set(p.id, p); b.pages.splice(at, 0, p.id); L.saveBook(b); if (F.mode === 'edit') return go && A.turn(at - b.pages.indexOf(E.page.id), true); S.pagesChanged(A.idx()); if (F.mode === 'grid') { await L.grid(); $('#grid').lastChild.scrollIntoView({ behavior: 'smooth' }); } else if (go) await S.go(at); L.paint(); };
   A.dupPage = async i => { const b = A.book; await E.save(); const p = await F.clonePage(await A.page(b.pages[i])); pages.set(p.id, p); b.pages.splice(i + 1, 0, p.id); L.saveBook(b); if (F.mode === 'edit') { await A.turn(1, true); } else { S.pagesChanged(A.idx()); if (F.mode === 'grid') await L.grid(); else await S.go(i + 1); } L.paint(); F.toast('Página duplicada.'); };
   A.removePage = async i => {
-    const b = A.book, id = b.pages[i], ed = F.mode === 'edit'; let spare = null; if (ed) await A.leave(); if (b.pages.length === 1) { const n = F.newPage(b.id, b.paper); await DB.put('pages', n); b.pages.push(n.id); spare = n.id; } b.pages.splice(i, 1); b.last = clamp(b.last, 0, b.pages.length - 1); L.saveBook(b); S.pagesChanged(clamp(i, 0, b.pages.length - 1)); if (F.mode === 'grid') L.grid(); L.paint(); const N = F.local, t = N.on ? 0 : setTimeout(() => F.dropPage(id), 7000); await N.trashPage(id, b, i); pages.delete(id); E.forgetHist(id); S.dropPageTexture(id);
+    const b = A.book, id = b.pages[i], ed = F.mode === 'edit'; let spare = null; if (ed) await A.leave(); if (b.pages.length === 1) { const n = F.newPage(b.id, b.paper); await DB.put('pages', n); b.pages.push(n.id); spare = n.id; } b.pages.splice(i, 1); b.last = clamp(b.last, 0, b.pages.length - 1); L.saveBook(b); F.sons.tear(); S.pagesChanged(clamp(i, 0, b.pages.length - 1)); if (F.mode === 'grid') L.grid(); L.paint(); const N = F.local, t = N.on ? 0 : setTimeout(() => F.dropPage(id), 7000); await N.trashPage(id, b, i); pages.delete(id); E.forgetHist(id); S.dropPageTexture(id);
     F.toast(N.on ? 'Página na lixeira.' : 'Página excluída.', 'Desfazer', async () => { clearTimeout(t); if (N.on) await N.restore('p', id); else b.pages.splice(i, 0, id); if (spare && b.pages.length === 2 && !(await A.page(spare))?.items.length && E.page?.id !== spare) { b.pages = [id]; b.last = 0; DB.del('pages', spare); pages.delete(spare); } L.saveBook(b); if (A.book === b) { S.pagesChanged(i); if (F.mode === 'grid') L.grid(); } else S.refresh(b); L.paint(); }, 6000);
   };
 
@@ -3423,7 +3499,7 @@
   /* ---------- início ---------- */
   (async () => {
     gl = $('#gl'); await DB.open(); try { await Promise.all([document.fonts.load('700 40px Grotesk'), document.fonts.load('600 16px Inter')]); } catch (e) { }
-    const ok = S.init(gl); await F.theme.init(); L.mount($('#ui')); E.mount($('#ed')); mountEd($('#ed')); F.layers.mount($('#ed')); await T.load(); T.mount($('#ed')); E.loadClip().catch(() => { }); L.gridInput($('#grid')); sceneInput();
+    const ok = S.init(gl); await F.theme.init(); await F.sons.init(); L.mount($('#ui')); E.mount($('#ed')); mountEd($('#ed')); F.layers.mount($('#ed')); await T.load(); T.mount($('#ed')); E.loadClip().catch(() => { }); L.gridInput($('#grid')); sceneInput();
     L.templates = await DB.kv('templates') || []; for (const t of L.templates) if (t.paper.img) await F.bitmap(t.paper.img); L.base = await DB.kv('ordem') === 'nome' ? 'nome' : 'manual'; L.sort = L.base; S.view = await DB.kv('vista') || 'row';
     L.books = (await DB.all('books')).sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0)); if (!L.books.length && !(await DB.kv('visto'))) { $('#load').textContent = 'Preparando seus cadernos…'; await F.wait(30); try { L.books = await F.demo(); await DB.kv('visto', 1); } catch (e) { console.error(e); L.books = await DB.all('books'); } }
     for (const b of L.books) { if (b.cover.img) await F.bitmap(b.cover.img); if (b.paper.img) await F.bitmap(b.paper.img); }
