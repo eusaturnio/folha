@@ -7,9 +7,11 @@
   X.fonts = {
     inter: ['Moderna', null, 1, 1.25, .97, .24], nunito: ['Redonda', 'nunito', 1, 1.3, 1.01, .35], lora: ['Livro', 'lora', 1, 1.3, 1.01, .27], playfair: ['Elegante', 'playfair-display', 1, 1.28, 1.08, .25],
     courier: ['Máquina', 'courier-prime', 1, 1.2, .78, .34], bebas: ['Cartaz', 'bebas-neue', 0, 1.08, .9, .3], caveat: ['Caderno', 'caveat', 1, 1.15, .96, .3], patrick: ['Letra de forma', 'patrick-hand', 0, 1.22, 1.04, .31],
-    kalam: ['Rascunho', 'kalam', 1, 1.4, 1.06, .53], dancing: ['Cursiva', 'dancing-script', 1, 1.22, .92, .28], pacifico: ['Pincel', 'pacifico', 0, 1.6, 1.3, .45], marker: ['Marcador', 'permanent-marker', 0, 1.25, 1.11, .32], amatic: ['Fininha', 'amatic-sc', 1, 1.12, 1.02, .24]
+    kalam: ['Rascunho', 'kalam', 1, 1.4, 1.06, .53], dancing: ['Cursiva', 'dancing-script', 1, 1.22, .92, .28], pacifico: ['Pincel', 'pacifico', 0, 1.6, 1.3, .45], marker: ['Marcador', 'permanent-marker', 0, 1.25, 1.11, .32], amatic: ['Fininha', 'amatic-sc', 1, 1.12, 1.02, .24],
+    /* letra de caneta, como a de quem escreve à mão */
+    carta: ['Carta', 'homemade-apple', 0, 1.72, 1.21, 0.84], bilhete: ['Bilhete', 'nothing-you-could-do', 0, 1.3, 0.94, 0.4], diario: ['Diário', 'la-belle-aurore', 0, 1.45, 1.05, 0.62], recado: ['Recado', 'zeyada', 0, 1.18, 0.84, 0.5], fina: ['Caneta fina', 'square-peg', 0, 1.08, 0.84, 0.41], esfero: ['Tinta', 'beth-ellen', 0, 1.5, 1.18, 0.44], anota: ['Anotação', 'mynerve', 0, 1.25, 0.9, 0.37], lembrete: ['Lembrete', 'reenie-beanie', 0, 1.06, 0.83, 0.25], assina: ['Assinatura', 'vujahday-script', 0, 1.2, 0.88, 0.37]
   };
-  X.order = ['caveat', 'patrick', 'kalam', 'dancing', 'pacifico', 'marker', 'amatic', 'inter', 'nunito', 'lora', 'playfair', 'courier', 'bebas'];
+  X.order = ['caveat', 'carta', 'bilhete', 'diario', 'recado', 'fina', 'esfero', 'anota', 'lembrete', 'assina', 'patrick', 'kalam', 'dancing', 'pacifico', 'marker', 'amatic', 'inter', 'nunito', 'lora', 'playfair', 'courier', 'bebas'];
   const def = id => X.fonts[id] || X.fonts.inter, fam = id => id === 'inter' || !X.fonts[id] ? 'Inter' : 'Folha ' + id, css = (it, s) => `${it.b ? 700 : 400} ${s}px "${fam(it.f)}",sans-serif`; X.css = css;
   const got = new Map(); X.load = (id, b) => {                       // cada fonte só é carregada quando usada
     const d = def(id), w = b && d[2] ? 700 : 400, k = fam(id) + w; if (got.has(k)) return got.get(k);
@@ -45,7 +47,7 @@
     for (const id of X.order) { X.load(id); strip.append(keep(el('button', { type: 'button', 'data-f': id, title: X.fonts[id][0], style: `font-family:"${fam(id)}",sans-serif`, onclick: () => { st.f = id; look(); } }, X.fonts[id][0]))); }
     for (const c of [...new Set([st.c, ...(T.pals[T.pal] || T.pals[0]).c, ...T.recents])].slice(0, 14)) cols.append(keep(el('button', { type: 'button', class: 'cw', title: c, 'aria-label': 'Cor ' + c, style: `--c:${c}`, onclick: () => { st.c = c; look(); } })));
     const vv = window.visualViewport, fit = () => { if (vv) { box.style.top = vv.offsetTop + 'px'; box.style.height = vv.height + 'px'; } size(); grow(); };
-    cur = { done: async ok => { if (!cur) return; const n = { ...st, txt: ta.value.replace(/\s+$/, ''), wr: st.wr || ta.clientWidth / st.px }; cur = null; vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); ta.blur(); box.classList.remove('in'); setTimeout(() => box.remove(), 180); if (!ok) return done(null); await X.load(n.f, n.b); delete n.px; done(n); } };
+    cur = { done: async ok => { if (!cur) return; const n = { ...st, txt: ta.value.replace(/\s+$/, ''), wr: st.wr || (ta.clientWidth - 28) / st.px }; cur = null; vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); ta.blur(); box.classList.remove('in'); setTimeout(() => box.remove(), 180); if (!ok) return done(null); await X.load(n.f, n.b); delete n.px; done(n); } };
     ta.addEventListener('input', grow); box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); cur?.done(true); } }); mid.addEventListener('click', e => { if (e.target === mid) ta.value.trim() ? cur?.done(true) : ta.focus(); });
     F.$('.toast')?.remove(); document.body.append(box); look(); fit(); vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); requestAnimationFrame(() => box.classList.add('in')); strip.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   };

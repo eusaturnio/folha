@@ -142,5 +142,5 @@
     const t = tn = F.el('div', { class: 'toast' + (again ? ' same' : ''), role: 'status', 'data-m': msg }, F.el('span', null, msg), act && F.el('button', { type: 'button', onclick: () => { bye(); fn(); } }, act));
     document.body.append(t); tAt = performance.now(); tStay = !!stay; tt = setTimeout(bye, stay || (act ? 3400 : Math.min(2300, 1100 + msg.length * 20)));
   };
-  addEventListener('pointerdown', e => { if (tn && !tStay && performance.now() - tAt > 450 && !e.target.closest?.('.toast')) bye(); }, true);
+  addEventListener('pointerdown', e => { if (tn && !tStay && performance.now() - tAt > 250 && !e.target.closest?.('.toast')) bye(); }, true);
 })();
