@@ -316,7 +316,7 @@
   /* tesoura: só corta o objeto escolhido. Enquanto ele é o alvo, a barra de ações e as alças somem para deixar o espaço livre;
      depois do corte, a parte recortada volta a ser uma seleção comum (fresh), pronta para mover */
   const cutting = () => !!E.sel && T.tool === 'tesoura' && !E.sel.fresh && !E.sel.more && T.cur().tip !== 1, aim = () => { E.sel.fresh = false; E.sel.crop = false; selC.style.clipPath = ''; drawBar(); drawSel(); };
-  const tapCut = q => { const it = E.itemAt(q[0], q[1], 10); if (!it) { if (E.sel) E.deselect(); else elsewhere(q); return; } if (it.lock) return lockTip(); if (cutting() && E.sel.set.has(it)) { if (T.cur().tip === 2 && ![...E.sel.set].some(i => i.rim)) sticker(items(), [...E.sel.set]); return; } E.select([it]); aim(); if (T.cur().tip === 2) F.toast('Circule a parte que quer, ou toque de novo para usar o objeto inteiro.'); };
+  const tapCut = q => { const it = E.itemAt(q[0], q[1], 10); if (!it) { if (E.sel) E.deselect(); else elsewhere(q); return; } if (it.lock) return lockTip(); if (cutting() && E.sel.set.has(it)) { if (T.cur().tip === 2 && ![...E.sel.set].some(i => i.rim)) sticker(items(), [...E.sel.set]); return; } E.select([it]); aim(); if (T.cur().tip === 2) F.toast('Circule a parte, ou toque de novo para usar tudo.'); };
   function endLasso(raw, rect, more) {
     const cut = !more && T.tool === 'tesoura' && T.cur().tip !== 1, only = cut && E.sel ? new Set(E.sel.set) : null; if (cut) { if (spread(raw) < 14 / E.v.s) return tapCut(raw); if (!only) return F.toast('Toque primeiro no objeto que você quer cortar.'); }
     const stick = !more && T.tool === 'tesoura' && T.cur().tip === 2; let p = rect ? raw.map(U.r2) : R.simplify(raw, 1, true).map(U.r2); if (spread(raw) < 14 / E.v.s) { if (T.tool === 'mao') return elsewhere(raw); const it = E.itemAt(raw[0], raw[1]); if (!it) return elsewhere(raw); if (it) stick && !it.lock && !E.mates([it]).some(i => i.rim) ? sticker(items(), E.mates([it])) : E.select([it]); return; } if (stick) p = R.soften(p, rect ? clamp(Math.min(X.of(p, 2).w, X.of(p, 2).h) * .07, 7, 24) : clamp(spread(raw) * .042, 6, 26)).map(U.r2); if (p.length < 6) return; const whole = more || T.tool === 'mao' || T.cur().tip === 1, box = X.of(p, 2), out = [], sel = [], pr = probe(p); let held = false;
@@ -333,7 +333,7 @@
   const units = s => { const u = new Map(); for (const i of s) if (i.t !== 'blend') { const k = i.g ? i.g[0] : i; u.set(k, X.uni(u.get(k), R.box(i))); } return [...u.values()]; };
   const setMore = list => { E.select(list); E.sel.more = true; drawBar(); drawSel(); };
   function endMore(a) { if (!E.sel) return; if (spread(a.p) >= 14 / E.v.s) return endLasso(a.p, a.o && a.p.length > 2, true); const it = E.itemAt(a.p[0], a.p[1], a.tol); if (!it) return drawSel(); if (it.lock) return lockTip(), drawSel(); const m = new Set(E.mates([it])), s = E.sel.set; if (!s.has(it)) return setMore([...s, ...m]); const l = [...s].filter(i => !m.has(i)); l.some(i => i.t !== 'blend') ? setMore(l) : E.deselect(); }
-  E.more = on => { const s = E.sel; if (!s || s.lock) return; s.more = on ?? !s.more; s.crop = false; drawBar(); drawSel(); if (s.more) F.toast('Toque nos outros objetos para somar. Toque de novo para tirar.'); };
+  E.more = on => { const s = E.sel; if (!s || s.lock) return; s.more = on ?? !s.more; s.crop = false; drawBar(); drawSel(); if (s.more) F.toast('Toque nos outros objetos para somar.'); };
   E.ungroup = () => { const s = E.sel; if (!s || s.lock || ![...s.set].some(i => i.g)) return; s.more = false; replaceSel(i => { if (!i.g) return i; const { g, ...o } = i; return g.length > 1 ? { ...o, g: g.slice(1) } : o; }); F.toast('Desagrupado.', 'Desfazer', E.undo); };
 
   /* grupos: `g` guarda os grupos do item, do mais externo ao mais interno. O que está no mesmo grupo é selecionado junto. */
@@ -489,11 +489,11 @@
   E.clear = () => { flushWet(); const keep = items().filter(i => i.lock); if (items().length && keep.length === items().length) return lockTip(); if (items().length) { E.deselect(true); commit(keep); rebuild(); F.toast('Página limpa.', 'Desfazer', E.undo); } };
 
   /* ---------- bloquear objetos ---------- */
-  let tipT = 0; const lockTip = () => { const n = performance.now(); if (n - tipT < 2500) return; tipT = n; F.toast('Este desenho está bloqueado. Segure nele para desbloquear.'); };
+  let tipT = 0; const lockTip = () => { const n = performance.now(); if (n - tipT < 2500) return; tipT = n; F.toast('Bloqueado. Segure nele para desbloquear.'); };
   const setLock = (i, on) => { if (i.t === 'blend' || i.t === 'erase') return i; const { lock, ...o } = i; return on ? { ...o, k: i.k || U.uid(), lock: true } : o; };
-  E.lockSel = on => { if (!E.sel) return; const n = [...E.sel.set].filter(i => i.t !== 'blend').length; replaceSel(i => setLock(i, on)); E.deselect(); LL = null; F.toast(on ? (n > 1 ? n + ' objetos bloqueados.' : 'Objeto bloqueado.') + ' A borracha não apaga mais.' : 'Desbloqueado.', on ? 'Desfazer' : null, E.undo); };
+  E.lockSel = on => { if (!E.sel) return; const n = [...E.sel.set].filter(i => i.t !== 'blend').length; replaceSel(i => setLock(i, on)); E.deselect(); LL = null; F.toast(on ? (n > 1 ? n + ' objetos bloqueados.' : 'Objeto bloqueado.') : 'Desbloqueado.', on ? 'Desfazer' : null, E.undo); };
   E.lockState = () => { const l = (flushWet(), items()).filter(i => i.t !== 'blend' && i.t !== 'erase'), k = l.filter(i => i.lock).length; return { locked: k, free: l.length - k }; };
-  E.lockAll = on => { flushWet(); E.deselect(true); commit(items().map(i => setLock(i, on))); rebuild(); LL = null; F.toast(on ? 'Desenho bloqueado. O que vier agora pode ser apagado à vontade.' : 'Tudo desbloqueado.', 'Desfazer', E.undo); };
+  E.lockAll = on => { flushWet(); E.deselect(true); commit(items().map(i => setLock(i, on))); rebuild(); LL = null; F.toast(on ? 'Desenho bloqueado.' : 'Tudo desbloqueado.', 'Desfazer', E.undo); };
   E.lockKey = () => { if (E.sel) return E.lockSel(!E.sel.lock); const s = E.lockState(); if (s.free) E.lockAll(true); else if (s.locked) E.lockAll(false); };
 
   /* ---------- texto ---------- */

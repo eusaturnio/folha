@@ -51,7 +51,7 @@
   A.dupPage = async i => { const b = A.book; await E.save(); const p = await F.clonePage(await A.page(b.pages[i])); pages.set(p.id, p); b.pages.splice(i + 1, 0, p.id); L.saveBook(b); if (F.mode === 'edit') { await A.turn(1, true); } else { S.pagesChanged(A.idx()); if (F.mode === 'grid') await L.grid(); else await S.go(i + 1); } L.paint(); F.toast('Página duplicada.'); };
   A.removePage = async i => {
     const b = A.book, id = b.pages[i], ed = F.mode === 'edit'; if (ed) await A.leave(); if (b.pages.length === 1) { const n = F.newPage(b.id, b.paper); await DB.put('pages', n); b.pages.push(n.id); } b.pages.splice(i, 1); b.last = clamp(b.last, 0, b.pages.length - 1); L.saveBook(b); S.pagesChanged(clamp(i, 0, b.pages.length - 1)); if (F.mode === 'grid') L.grid(); L.paint(); const t = setTimeout(() => { F.dropPage(id); pages.delete(id); E.forgetHist(id); S.dropPageTexture(id); }, 7000);
-    F.toast('Página excluída.', 'Desfazer', () => { clearTimeout(t); b.pages.splice(i, 0, id); L.saveBook(b); if (A.book === b) { S.pagesChanged(i); if (F.mode === 'grid') L.grid(); } else S.refresh(b); L.paint(); });
+    F.toast('Página excluída.', 'Desfazer', () => { clearTimeout(t); b.pages.splice(i, 0, id); L.saveBook(b); if (A.book === b) { S.pagesChanged(i); if (F.mode === 'grid') L.grid(); } else S.refresh(b); L.paint(); }, 6000);
   };
 
   /* ---------- moldura do editor ---------- */
@@ -103,7 +103,7 @@
     for (const b of L.books) { if (b.cover.img) await F.bitmap(b.cover.img); if (b.paper.img) await F.bitmap(b.paper.img); }
     await F.sweep().catch(() => { });
     if (!ok) { $('#load').textContent = 'Este navegador está sem WebGL, necessário para os cadernos 3D. Ative a aceleração gráfica e recarregue.'; return; }
-    mode('library'); L.sync(); const i0 = L.shown().reduce((m, b, i, a) => b.opened > a[m].opened ? i : m, 0); S.scroll = Math.max(0, i0 - .8); S.focus(L.books.length ? i0 : 0); L.paint(); S.start(); $('#load').remove(); if (!DB.persistent()) F.toast('Este navegador bloqueou o armazenamento: exporte seus cadernos antes de sair.'); navigator.storage?.persist?.().catch(() => { }); F.ready = true; F.web?.start();
+    mode('library'); L.sync(); const i0 = L.shown().reduce((m, b, i, a) => b.opened > a[m].opened ? i : m, 0); S.scroll = Math.max(0, i0 - .8); S.focus(L.books.length ? i0 : 0); L.paint(); S.start(); $('#load').remove(); if (!DB.persistent()) F.toast('Este navegador bloqueou o armazenamento: exporte seus cadernos antes de sair.', null, null, 7000); navigator.storage?.persist?.().catch(() => { }); F.ready = true; F.web?.start();
     addEventListener('dragover', e => { if (F.mode === 'library') e.preventDefault(); }); addEventListener('drop', e => { if (F.mode !== 'library') return; e.preventDefault(); const f = [...e.dataTransfer.files].find(f => /json$/.test(f.name)); if (f) L.importFile(f); });
   })();
 })();

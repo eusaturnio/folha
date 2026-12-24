@@ -24,7 +24,7 @@
   DB.all = s => run(s, 'readonly', (o, m) => m ? [...m.values()] : o.getAll()).then(a => a.map(thaw));
   DB.put = async (s, v) => { if (v.blob instanceof Blob && (s === 'thumbs' || s === 'blobs')) v = { id: v.id, type: v.blob.type, buf: await v.blob.arrayBuffer() }; return put(s, v); };
   const put = (s, v) => run(s, 'readwrite', (o, m) => { m ? m.set(v.id, v) : o.put(v); }).catch(e => {
-    F.toast(e && e.name === 'QuotaExceededError' ? 'Sem espaço no navegador. Exporte um caderno e libere espaço.' : 'Não foi possível salvar agora.'); throw e;
+    F.toast(e && e.name === 'QuotaExceededError' ? 'Sem espaço no navegador. Exporte um caderno e libere espaço.' : 'Não foi possível salvar agora.', null, null, 6000); throw e;
   });
   DB.del = (s, id) => run(s, 'readwrite', (o, m) => { m ? m.delete(id) : o.delete(id); });
   DB.kv = async (id, v) => v === undefined ? (await DB.get('kv', id))?.v : DB.put('kv', { id, v });

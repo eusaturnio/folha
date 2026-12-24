@@ -134,9 +134,13 @@
   /* pergunta curta com um campo; fica no alto para o teclado não cobrir */
   F.ask = (title, val, ok) => { const i = F.el('input', { type: 'text', maxlength: '40', class: 'aski', 'aria-label': title }), done = v => { box.remove(); if (v) ok(v); }, box = F.el('div', { id: 'ask', class: 'up', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, F.el('div', null, F.el('h2', null, title), i, F.el('button', { type: 'button', class: 'big', onclick: () => done(i.value.trim()) }, 'Salvar'), F.el('button', { type: 'button', class: 'lk', onclick: () => done() }, 'Cancelar'))); i.value = val; box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') done(); if (e.key === 'Enter') { e.preventDefault(); done(i.value.trim()); } }); box.addEventListener('pointerdown', e => { if (e.target === box) done(); }); document.body.append(box); i.focus({ preventScroll: true }); i.select(); };
 
-  let tt; F.toast = (msg, act, fn) => {
-    F.$('.toast')?.remove(); clearTimeout(tt);
-    const t = F.el('div', { class: 'toast', role: 'status' }, F.el('span', null, msg), act && F.el('button', { type: 'button', onclick: () => { t.remove(); fn(); } }, act));
-    document.body.append(t); tt = setTimeout(() => t.remove(), act ? 6500 : 2600);
+  /* aviso curto: fica abaixo dos botões, deixa o toque passar e some sozinho, ou assim que a pessoa continua o que estava fazendo.
+     stay (ms) segura o aviso na tela, para o que não pode passar batido: excluir, erro ao salvar, instalar */
+  let tt, tn, tAt = 0, tStay = false; const bye = () => { clearTimeout(tt); const t = tn; tn = null; if (!t) return; t.classList.add('bye'); setTimeout(() => t.remove(), 170); };
+  F.toast = (msg, act, fn, stay) => {
+    clearTimeout(tt); const again = tn?.isConnected && tn.dataset.m === msg; tn?.remove(); document.querySelectorAll('.toast').forEach(x => x.remove());
+    const t = tn = F.el('div', { class: 'toast' + (again ? ' same' : ''), role: 'status', 'data-m': msg }, F.el('span', null, msg), act && F.el('button', { type: 'button', onclick: () => { bye(); fn(); } }, act));
+    document.body.append(t); tAt = performance.now(); tStay = !!stay; tt = setTimeout(bye, stay || (act ? 3400 : Math.min(2300, 1100 + msg.length * 20)));
   };
+  addEventListener('pointerdown', e => { if (tn && !tStay && performance.now() - tAt > 450 && !e.target.closest?.('.toast')) bye(); }, true);
 })();

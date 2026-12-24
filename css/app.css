@@ -188,3 +188,10 @@ body:not(.land) #tray{width:max-content;grid-template-columns:minmax(0,1fr)}.sma
 .small .ts[data-t=mao] svg,.land .ts[data-t=mao] svg{top:7px}.small .ts[data-t=imagem] svg,.land .ts[data-t=imagem] svg{top:10px}
 .land .dock{overflow:hidden}.land .slots{display:grid;grid-template-columns:50px 50px;align-content:start;overflow:hidden auto;scrollbar-width:none;touch-action:pan-y;overscroll-behavior:contain;min-height:0}.land .ts{height:56px;border-radius:16px;touch-action:pan-y}.land .ts svg{top:7px}
 .land .slots.m1{-webkit-mask:linear-gradient(#000 calc(100% - 20px),#0000);mask:linear-gradient(#000 calc(100% - 20px),#0000)}.land .slots.m0{-webkit-mask:linear-gradient(#0000,#000 20px);mask:linear-gradient(#0000,#000 20px)}.land .slots.m0.m1{-webkit-mask:linear-gradient(#0000,#000 20px calc(100% - 20px),#0000);mask:linear-gradient(#0000,#000 20px calc(100% - 20px),#0000)}
+/* avisos: discretos, abaixo dos botões de cima, sem barrar o toque */
+.toast{pointer-events:none;top:16px;min-height:36px;padding:7px 16px;border-radius:18px;gap:12px;font-size:14px;line-height:1.3;font-weight:560;width:max-content;max-width:min(440px,calc(100vw - 32px));transition:opacity .16s}
+.toast button{pointer-events:auto;margin:-7px -10px -7px -4px;padding:9px 10px;font-size:14px;white-space:nowrap}.toast.same{animation:none}.toast.bye{opacity:0}.toast.bye button{pointer-events:none}
+body:not([data-mode=edit]):not(.land) .toast,.small .toast{top:calc(74px + env(safe-area-inset-top,0px))}
+@media(max-width:1100px){body:not(.land) .toast{top:calc(74px + env(safe-area-inset-top,0px))}}
+.land .toast{top:auto;bottom:14px;min-height:34px;padding:6px 15px;max-width:calc(100vw - 280px)}
+body.land:not([data-mode=edit]) .toast{top:74px;bottom:auto}body.small[data-mode=library] .toast{top:calc(126px + env(safe-area-inset-top,0px))}
